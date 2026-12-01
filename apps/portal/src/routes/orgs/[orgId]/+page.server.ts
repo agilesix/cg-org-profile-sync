@@ -36,9 +36,9 @@ type FormField = keyof typeof EDITABLE_PATHS;
  * Which boxes this system's form offers.
  *
  * Read off this system's own `unwritableFields` rather than hardcoded, which
- * is what lets the two apps hold the identical copy of this file: FunderHub
- * declines `socials` and its page has no website field, GrantPortal declines
- * nothing and its page has them all. A patch it declined would be accepted and
+ * is what keeps this page honest if GrantPortal ever declines a field: a
+ * system that does not store `socials` gets no website box, and GrantPortal,
+ * which declines nothing, has them all. A patch it declined would be accepted and
  * dropped rather than refused, so leaving the input out is not about avoiding
  * an error — it is about not offering someone a box whose contents go nowhere.
  *

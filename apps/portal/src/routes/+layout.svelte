@@ -11,10 +11,9 @@
 <!--
   The chrome every page of this system sits under.
 
-  It exists so the two portals cannot be mistaken for each other mid-demo: the
+  It exists so this system cannot be mistaken for another mid-demo: the
   bar is this system's colour, the wordmark names it, and the palette below is
-  the only place either of those is written down. The sibling file in
-  `apps/funderhub` is this one with a different name and a different palette.
+  the only place either of those is written down.
 -->
 <header class="chrome">
   <a class="wordmark" href={resolve("/")}>GrantPortal</a>

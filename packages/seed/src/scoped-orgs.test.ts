@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { MemoryOrgStore, listOrgs, scopedStore } from "@cg-link/org-sync/server";
 import type { Principal } from "@cg-link/org-sync/server";
 import { PORTAL_ORG_ID } from "./agile-six.js";
-import { DEMO_USERS, grantsFor } from "./demo-users.js";
-import { FUNDERHUB_SEEDS, PORTAL_SEEDS } from "./other-orgs.js";
+import { DEMO_USERS, grantsFor, roleFor } from "./demo-users.js";
+import { PORTAL_SEEDS, TEMELIO_SEEDS } from "./other-orgs.js";
 
 /**
  * What each demo person actually sees when a system lists its organizations.
@@ -11,8 +11,11 @@ import { FUNDERHUB_SEEDS, PORTAL_SEEDS } from "./other-orgs.js";
  * The pieces are all tested separately — `scopedStore` filters, `listOrgs`
  * paginates, `grantsFor` looks a person up — but the demo's claim is about the
  * three of them together: the admin is offered a choice of organizations on
- * both systems, and the portal-only person is offered exactly one on
- * GrantPortal and is a stranger to FunderHub.
+ * GrantPortal, and the portal-only person is offered exactly one there and is a
+ * stranger to Temelio.
+ *
+ * Temelio is listed here through `roleFor` rather than `grantsFor`, the way its
+ * adapter decides: the admin gets everything it serves, everyone else nothing.
  *
  * Lives here rather than in `@cg-link/org-sync` because it needs the seeds,
  * and that package cannot import them without the dependency becoming
@@ -21,8 +24,21 @@ import { FUNDERHUB_SEEDS, PORTAL_SEEDS } from "./other-orgs.js";
 
 const systems = [
   ["portal", PORTAL_SEEDS],
-  ["funderhub", FUNDERHUB_SEEDS],
+  ["temelio", TEMELIO_SEEDS],
 ] as const;
+
+/** What `systemId` grants `email`: the seed's grants, or the adapter's role rule. */
+function grantedOn(
+  systemId: string,
+  email: string,
+  seeds: readonly (typeof PORTAL_SEEDS)[number][],
+): readonly string[] {
+  if (systemId === "temelio") {
+    return roleFor(email, DEMO_USERS) === "admin" ? seeds.map((seed) => seed.id) : [];
+  }
+
+  return grantsFor(systemId, email, DEMO_USERS);
+}
 
 /** The org ids `GET /common-grants/orgs` would return to this person, in order. */
 async function listedIdsFor(
@@ -30,7 +46,7 @@ async function listedIdsFor(
   email: string,
   seeds: readonly (typeof PORTAL_SEEDS)[number][],
 ): Promise<string[]> {
-  const principal: Principal = { sub: email, orgs: grantsFor(systemId, email, DEMO_USERS) };
+  const principal: Principal = { sub: email, orgs: grantedOn(systemId, email, seeds) };
   const store = scopedStore(new MemoryOrgStore(seeds), principal);
 
   const response = await listOrgs(new URL("https://system.example/common-grants/orgs"), {
@@ -65,10 +81,10 @@ describe("listing organizations as each demo person", () => {
     expect(listed).toEqual([PORTAL_ORG_ID]);
   });
 
-  it("offers the portal-only person nothing at all on FunderHub", async () => {
-    const listed = await listedIdsFor("funderhub", "portal-only@example.org", FUNDERHUB_SEEDS);
+  it("offers the portal-only person nothing at all on Temelio", async () => {
+    const listed = await listedIdsFor("temelio", "portal-only@example.org", TEMELIO_SEEDS);
 
-    // Not an error and not a refusal: FunderHub simply has no organization of
+    // Not an error and not a refusal: Temelio simply has no organization of
     // theirs on file, which is the beat the whole of #1188 turns on.
     expect(listed).toEqual([]);
   });

@@ -1,5 +1,5 @@
 /**
- * Each system's own profile page, and the edit that starts the demo.
+ * GrantPortal's own profile page, and the edit that starts the demo.
  *
  * The widget's specs all begin from the seed, so nothing else proves that a
  * change made *on a system* — by someone typing into that system's own form,
@@ -8,8 +8,8 @@
  */
 
 import type { Page } from "@playwright/test";
-import { FUNDERHUB_ORG_ID, FUNDERHUB_SEED, PORTAL_ORG_ID, PORTAL_SEED } from "@cg-link/seed";
-import { FUNDERHUB_ORIGIN, PORTAL_ORIGIN } from "../env.js";
+import { PORTAL_ORG_ID, PORTAL_SEED } from "@cg-link/seed";
+import { PORTAL_ORIGIN } from "../env.js";
 import { expect, rowFor, test, valueHeldBy } from "../fixtures.js";
 
 /** GrantPortal's profile page for the demo org. */
@@ -89,71 +89,56 @@ test("a reset puts the page back to the seed", async ({ page, request }) => {
   await expect(page.getByTestId("input-street2")).toHaveValue("Suite 300");
 });
 
-test("FunderHub's page offers no website, because it does not store socials", async ({ page }) => {
-  await openProfile(page, `${FUNDERHUB_ORIGIN}/orgs/${FUNDERHUB_ORG_ID}`);
+test("the landing page links to the seeded profile", async ({ page }) => {
+  await page.goto(PORTAL_ORIGIN);
+  await page.getByTestId("profile-link").click();
 
-  await expect(page.getByTestId("profile")).toBeVisible();
-  await expect(page.getByTestId("input-website")).toHaveCount(0);
-
-  // Asserted against the other system in the same spec, so this reads as a
-  // difference between two configurations rather than as a missing field.
-  await openProfile(page, PORTAL_PROFILE);
-
-  await expect(page.getByTestId("input-website")).toHaveValue(PORTAL_SEED.socials?.website ?? "");
-});
-
-test("each system's landing page links to the seeded profile", async ({ page }) => {
-  for (const origin of [PORTAL_ORIGIN, FUNDERHUB_ORIGIN]) {
-    await page.goto(origin);
-    await page.getByTestId("profile-link").click();
-
-    await expect(page.getByTestId("profile")).toHaveAttribute("data-ready", "true");
-    await expect(page.getByTestId("input-name")).toHaveValue(PORTAL_SEED.name);
-  }
+  await expect(page.getByTestId("profile")).toHaveAttribute("data-ready", "true");
+  await expect(page.getByTestId("input-name")).toHaveValue(PORTAL_SEED.name);
 });
 
 /**
  * #1190-T7 moves Mission, Email and Phone out of the read-only list and into
- * the form on both portals, so a disagreement in one of them can be fixed from
- * the page that holds it rather than only through the widget.
+ * the form, so a disagreement in one of them can be fixed from the page that
+ * holds it rather than only through the widget.
  */
-test("Mission, Email and Phone are editable on both portals, and none is still in the read-only list", async ({
+test("Mission, Email and Phone are editable, and none is still in the read-only list", async ({
   page,
 }) => {
-  const systems = [
-    { origin: PORTAL_ORIGIN, orgId: PORTAL_ORG_ID, seed: PORTAL_SEED },
-    { origin: FUNDERHUB_ORIGIN, orgId: FUNDERHUB_ORG_ID, seed: FUNDERHUB_SEED },
-  ];
+  await openProfile(page, PORTAL_PROFILE);
 
-  for (const { origin, orgId, seed } of systems) {
-    await openProfile(page, `${origin}/orgs/${orgId}`);
+  await expect(page.getByTestId("input-mission")).toHaveValue(PORTAL_SEED.mission ?? "");
+  await expect(page.getByTestId("input-email")).toHaveValue(PORTAL_SEED.emails?.primary ?? "");
+  await expect(page.getByTestId("input-phone")).toHaveValue(
+    PORTAL_SEED.phones?.primary?.number ?? "",
+  );
 
-    // FunderHub's seed holds no mission at all — the box has to exist and be
-    // empty, not be skipped, or "editable" is only true of the system that
-    // happens to already have a value in it.
-    await expect(page.getByTestId("input-mission")).toHaveValue(seed.mission ?? "");
-    await expect(page.getByTestId("input-email")).toHaveValue(seed.emails?.primary ?? "");
-    await expect(page.getByTestId("input-phone")).toHaveValue(seed.phones?.primary?.number ?? "");
-
-    await expect(page.getByTestId("field-mission")).toHaveCount(0);
-    await expect(page.getByTestId("field-emails.primary")).toHaveCount(0);
-    await expect(page.getByTestId("field-phones.primary.number")).toHaveCount(0);
-  }
+  await expect(page.getByTestId("field-mission")).toHaveCount(0);
+  await expect(page.getByTestId("field-emails.primary")).toHaveCount(0);
+  await expect(page.getByTestId("field-phones.primary.number")).toHaveCount(0);
 });
 
-test("an edit on FunderHub's page is what Link's comparison then reads", async ({ page, api }) => {
-  await openProfile(page, `${FUNDERHUB_ORIGIN}/orgs/${FUNDERHUB_ORG_ID}`);
+test("an email edit on GrantPortal's page is what Link's comparison then reads", async ({
+  page,
+  api,
+}) => {
+  // The edited field is in the form because of #1190-T7, so it is worth
+  // proving it travels the same way the address does above.
+  await openProfile(page, PORTAL_PROFILE);
 
   await page.getByTestId("input-email").fill("changed@agile6.com");
   await page.getByTestId("save").click();
 
-  // The system's own sentence, and the re-render showing what it stored.
   await expect(page.getByTestId("save-message")).toContainText("Change applied");
   await expect(page.getByTestId("input-email")).toHaveValue("changed@agile6.com");
 
   const row = rowFor(await api.compare(), "emails.primary");
 
-  expect(valueHeldBy(row, "funderhub")).toBe("changed@agile6.com");
+  expect(valueHeldBy(row, "portal")).toBe("changed@agile6.com");
+
+  // Temelio still holds the email both systems shared before the edit, so the
+  // edit is what made the row disagree.
+  expect(row.status).toBe("differs");
 });
 
 test("clearing the email is refused, because a profile cannot hold an empty one", async ({

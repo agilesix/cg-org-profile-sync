@@ -23,8 +23,8 @@ type-checking and tests are per-workspace.
 | `packages/cg-org-sync`                                                                        | `@cg-link/org-sync`        | `pnpm --filter @cg-link/org-sync check` (`tsc --noEmit`)                  | Vitest, `src/**/*.test.ts` |
 | `packages/seed`                                                                               | `@cg-link/seed`            | `pnpm --filter @cg-link/seed check` (`tsc --noEmit`)                      | Vitest, `src/**/*.test.ts` |
 | `apps/portal`                                                                                 | `@cg-link/portal`          | `pnpm --filter @cg-link/portal check` (`svelte-kit sync && svelte-check`) | none yet                   |
-| `apps/funderhub`                                                                              | `@cg-link/funderhub`       | `pnpm --filter @cg-link/funderhub check`                                  | none yet                   |
-| `apps/temelio-adapter`                                                                        | `@cg-link/temelio-adapter` | `pnpm --filter @cg-link/temelio-adapter check`                            | none yet                   |
+| `apps/temelio-adapter`                                                                        | `@cg-link/temelio-adapter` | `pnpm --filter @cg-link/temelio-adapter check`                            | Vitest, `src/**/*.test.ts` |
+| `apps/fluxx-adapter`                                                                          | `@cg-link/fluxx-adapter`   | `pnpm --filter @cg-link/fluxx-adapter check`                              | Vitest, `src/**/*.test.ts` |
 | `apps/link`                                                                                   | `@cg-link/link`            | `pnpm --filter @cg-link/link check`                                       | none yet                   |
 | root configs (`eslint.config.js`, `.prettierrc`, `tsconfig.base.json`, `pnpm-workspace.yaml`) | —                          | `pnpm check` (all)                                                        | —                          |
 

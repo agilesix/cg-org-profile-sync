@@ -1,4 +1,5 @@
-import { AGILE_SIX_EIN, FUNDERHUB_SEED, PORTAL_ORG_ID, PORTAL_SEED } from "@cg-link/seed";
+import { AGILE_SIX_EIN, PORTAL_ORG_ID, PORTAL_SEED } from "@cg-link/seed";
+import { PARTIAL_SEED } from "../test-support/partial-org.js";
 import { describe, expect, it } from "vitest";
 import type { Organization } from "../schemas/index.js";
 import type { JsonObject, SourceConfig, TokenProvider } from "../types.js";
@@ -199,7 +200,7 @@ describe("list", () => {
   });
 
   it("returns every organization from the paginated envelope, in order", async () => {
-    const { fetch } = stubFetch(envelope([PORTAL_SEED, FUNDERHUB_SEED]));
+    const { fetch } = stubFetch(envelope([PORTAL_SEED, PARTIAL_SEED]));
     const client = new OrgClient({
       source: SOURCE,
       tokens: new StaticTokenProvider({ portal: "test-token" }),
@@ -208,8 +209,8 @@ describe("list", () => {
 
     const orgs = await client.list();
 
-    expect(orgs.map((org) => org.id)).toEqual([PORTAL_SEED.id, FUNDERHUB_SEED.id]);
-    expect(orgs.map((org) => org.name)).toEqual([PORTAL_SEED.name, FUNDERHUB_SEED.name]);
+    expect(orgs.map((org) => org.id)).toEqual([PORTAL_SEED.id, PARTIAL_SEED.id]);
+    expect(orgs.map((org) => org.name)).toEqual([PORTAL_SEED.name, PARTIAL_SEED.name]);
   });
 
   it("returns an empty array when the source holds no orgs, rather than an error", async () => {
@@ -626,11 +627,11 @@ describe("OrgClientError", () => {
 
 describe("sourceTokensHeader / tokensFromHeader round trip", () => {
   it("round-trips a token per source", async () => {
-    const header = sourceTokensHeader({ portal: "token-a", funderhub: "token-b" });
+    const header = sourceTokensHeader({ portal: "token-a", hub: "token-b" });
     const tokens = tokensFromHeader(requestWithTokens(header));
 
     expect(await tokens.tokenFor("portal")).toBe("token-a");
-    expect(await tokens.tokenFor("funderhub")).toBe("token-b");
+    expect(await tokens.tokenFor("hub")).toBe("token-b");
   });
 
   it("round-trips an empty map to a provider that grants nothing", async () => {
@@ -659,13 +660,13 @@ describe("tokensFromHeader", () => {
   });
 
   it("rejects a source the header does not name with NotConnectedError", async () => {
-    const tokens = tokensFromHeader(requestWithTokens("funderhub=token-b"));
+    const tokens = tokensFromHeader(requestWithTokens("hub=token-b"));
 
     await expect(tokens.tokenFor("portal")).rejects.toThrow(NotConnectedError);
   });
 
   it("NotConnectedError is also an OrgClientError, carrying the source id", async () => {
-    const tokens = tokensFromHeader(requestWithTokens("funderhub=token-b"));
+    const tokens = tokensFromHeader(requestWithTokens("hub=token-b"));
 
     try {
       await tokens.tokenFor("portal");
@@ -678,16 +679,16 @@ describe("tokensFromHeader", () => {
   });
 
   it("tolerates whitespace around entries and around the =", async () => {
-    const tokens = tokensFromHeader(requestWithTokens("portal = token-a , funderhub = token-b"));
+    const tokens = tokensFromHeader(requestWithTokens("portal = token-a , hub = token-b"));
 
     expect(await tokens.tokenFor("portal")).toBe("token-a");
-    expect(await tokens.tokenFor("funderhub")).toBe("token-b");
+    expect(await tokens.tokenFor("hub")).toBe("token-b");
   });
 
   const malformedEntries = [
     ["no `=` separator", "malformed"],
     ["an empty key", "=token-b"],
-    ["an empty value", "funderhub="],
+    ["an empty value", "hub="],
   ] as const;
 
   it.each(malformedEntries)(
@@ -696,7 +697,7 @@ describe("tokensFromHeader", () => {
       const tokens = tokensFromHeader(requestWithTokens(`portal=token-a, ${malformedEntry}`));
 
       expect(await tokens.tokenFor("portal")).toBe("token-a");
-      await expect(tokens.tokenFor("funderhub")).rejects.toBeInstanceOf(NotConnectedError);
+      await expect(tokens.tokenFor("hub")).rejects.toBeInstanceOf(NotConnectedError);
     },
   );
 

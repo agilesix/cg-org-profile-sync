@@ -154,7 +154,7 @@ export function routesFor(principal: Principal | undefined): OrgRoutesConfig {
 /**
  * The organizations this adapter serves, which is what its admin is granted.
  *
- * Unlike the two portals, the grants cannot come from the seed: in sandbox
+ * Unlike GrantPortal's, the grants cannot come from the seed: in sandbox
  * mode these ids are whatever Temelio assigned, and the seed has never heard
  * of them.
  */

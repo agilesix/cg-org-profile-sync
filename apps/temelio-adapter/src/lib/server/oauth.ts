@@ -12,7 +12,7 @@ import { servedOrgIds, SYSTEM_ID } from "./store.js";
 /**
  * This system as an OAuth authorization server.
  *
- * The same shape the two portals use, with one difference that matters: the
+ * The same shape GrantPortal uses, with one difference that matters: the
  * grants cannot come from the seed. A portal knows its own org ids because it
  * seeded them; this adapter's ids are whatever Temelio assigned the grantees
  * in `TEMELIO_ORG_ALLOWLIST`, which no seed has heard of. So it asks the seed
@@ -50,9 +50,9 @@ export async function oauthConfig(url: URL): Promise<OAuthConfig | undefined> {
       : [],
 
     // The admin gets every grantee this adapter serves; everybody else gets
-    // nothing, and Temelio refuses them the way FunderHub does. That is the
-    // beat the demo turns on, and it has to hold for a system whose records we
-    // do not own as much as for the two we do.
+    // nothing, so Temelio refuses someone GrantPortal lets in. That is the beat
+    // the demo turns on, and it has to hold for a system whose records we do
+    // not own as much as for one we do.
     grantsFor: (email) => (roleFor(email, users) === "admin" ? servedOrgIds() : []),
     onProblem: (problem, cause) => {
       console.error(`OAuth: ${problem}.`);

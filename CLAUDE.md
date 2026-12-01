@@ -11,12 +11,13 @@ they disagree, and pushes corrections back. The build plan lives outside this re
 
 **The project is early.** The workspace, shared schema layer, `applyMergePatch`, and seed data are
 real and tested. The org route handlers are tested (`src/server/org-routes.test.ts`) and wired into
-`apps/portal` and `apps/funderhub`: both serve the three org routes for real, behind an access
-token that names the orgs its bearer may touch, over their own drifted seed. The comparison engine, the org client and the fan-out over both
-of them are written and tested, and `apps/link` now serves `GET /api/compare`, `POST /api/sync` and
-`GET /api/orgs` for real against both systems over its source registry — so two systems _are_ read together, and a
-chosen value does reach them — and `pnpm e2e` now proves it end to end: the `e2e/` Playwright
-workspace boots all three apps and drives Link's two routes against the real portal and funderhub,
+`apps/portal`, which serves the three org routes for real, behind an access token that names the
+orgs its bearer may touch, over its own drifted seed. The comparison engine,
+the org client and the fan-out over every system are written and tested, and `apps/link` now
+serves `GET /api/compare`, `POST /api/sync` and `GET /api/orgs` for real over its source registry —
+so several systems _are_ read together, and a chosen value does reach them — and `pnpm e2e` now
+proves it end to end: the `e2e/` Playwright workspace boots every app and drives Link's routes
+against the real systems,
 so the data exchange is pinned by a test rather than by a curl someone ran once. Link's **page** is
 now the widget: `apps/link/+page.svelte` renders the comparison grid, picks a value per row (several
 rows at a time, each removable, all sent as one patch per target), syncs them, and
@@ -25,15 +26,13 @@ real on the portal side: each system signs, verifies and publishes its own ES256
 read and write to the caller's orgs, serves `GET /.well-known/jwks.json`, and is its own OAuth
 authorization server — `/oauth/authorize`, `/oauth/callback` and `POST /token` run a full PKCE flow
 that delegates identity to Google or to a dev-only form, and mints a token scoped to the orgs that
-person may touch there. A person granted an org on GrantPortal and nothing on FunderHub is refused
-at FunderHub, which is the beat the demo turns on. All three systems also serve `/orgs/{orgId}`:
-that system's own copy of a profile, with every demo field editable on the two portals — bar the
-website box, which FunderHub does not offer because it does not store `socials` — saving
-through the same `applyOrgPatch` its `PATCH` route goes through — so the demo can start where the
-data lives rather than in the widget, and an edit typed on a portal is the disagreement the widget
-then finds. Link uses it, and now in the Plaid shape: the widget opens on a title and one "Link
+person may touch there. A person granted an org on GrantPortal and nothing on Temelio is refused
+at Temelio, which is the beat the demo turns on. GrantPortal also serves `/orgs/{orgId}`: its own
+copy of a profile, with every demo field editable, saving through the same `applyOrgPatch` its
+`PATCH` route goes through — so the demo can start where the data lives rather than in the widget,
+and an edit typed on GrantPortal is the disagreement the widget then finds. Link uses it, and now in the Plaid shape: the widget opens on a title and one "Link
 Grant Management System" button, which opens a modal listing every system in the catalog — the
-three real ones and four named `coming-soon` — and walks pick → sign in → choose an organization →
+four real ones — Fluxx read-only, tagged so on its row — and three named `coming-soon` — and walks pick → sign in → choose an organization →
 linked. The organization step lists what that system says the person may touch, and once one is
 chosen every later system is locked to it: `selectableOrgs` marks the rows a second system may
 offer (by EIN, falling back to name when the linked organization publishes none) and the widget
@@ -45,13 +44,13 @@ the tab and are forwarded on `x-source-tokens`. A source it has no token for
 reads as "not connected" in its own column while the rest of the fan-out proceeds; one that answers
 401 offers Reconnect. `pnpm e2e` proves the whole of it: every spec signs in through the stand-in
 provider and holds no credential of its own, and `specs/connect.spec.ts` pins the beat the issue
-exists for — a person granted an org on GrantPortal and nothing on FunderHub is refused by FunderHub
-alone, with the comparison still showing what GrantPortal holds. `temelio-adapter` is a third real
+exists for — a person granted an org on GrantPortal and nothing on Temelio is refused by Temelio
+alone, with the comparison still showing what GrantPortal holds. `temelio-adapter` is a real
 system: a `TemelioOrgStore` over the vendor's API under its own Vitest suite, an in-memory fake of
-that API so it runs with no credential, and the same wiring the two portals carry — the two GET org
+that API so it runs with no credential, and the same wiring GrantPortal carries — the two GET org
 routes, `PATCH`, its own keys and JWKS, its own OAuth server, a dev-only reset. `TEMELIO_MODE` picks
 the fake or the vendor. Link's picker and `pnpm e2e` treat it as one more entry, which is the claim
-the adapter exists to make. The widget is also **embedded**: each portal serves an Open Link control
+the adapter exists to make. The widget is also **embedded**: GrantPortal serves an Open Link control
 that fetches `embed.js` from Link's own origin and mounts the widget in an overlay iframe over the
 profile page, pointed at that org; a sync inside the frame posts `synced` to the host, which
 re-reads without a reload, and Close posts `close`. Link names the origins allowed to frame it in
@@ -78,8 +77,8 @@ a pull, and picks from two systems have no single direction and read as a push, 
 store is **warned about and sent anyway**: the widget names the system and the field before Sync
 (`utils/writability.ts`'s `blockedChanges`, the sending side's copy of a rule the receiver still
 enforces), the patch goes, and the target's own post-change snapshot decides the verdict.
-`SyncTargetResult.notStored` carries the paths that did not land, so the widget can say "FunderHub
-does not store Website" in the row's words rather than the `socials` its API uses. This replaced a
+`SyncTargetResult.notStored` carries the paths that did not land, so the widget can say "Temelio
+does not store Legal name" in the row's words rather than the `name` its API uses. This replaced a
 block-before-send guard: refusing the whole target meant one unstorable field cost every other pick
 in the set, and made a hand-kept denylist load-bearing — wrongly naming a field there used to make
 it unsendable, where now it can only produce a warning the receiver goes on to contradict. `README.md` is the short overview for someone new —
@@ -159,7 +158,7 @@ Run from the repo root. Everything is a pnpm workspace (`pnpm@11`, Node >= 22, `
 | `pnpm build`                        | Build every app and package                                                 |
 | `pnpm check`                        | Type-check every workspace (`tsc --noEmit`, or `svelte-check` for apps)     |
 | `pnpm test`                         | Run every package's Vitest suite                                            |
-| `pnpm e2e`                          | Playwright: boot all three apps and run the integration specs in `e2e/`     |
+| `pnpm e2e`                          | Playwright: boot every app and run the integration specs in `e2e/`          |
 | `pnpm lint`                         | ESLint the repo                                                             |
 | `pnpm format` / `pnpm format:check` | Prettier write / check                                                      |
 
@@ -176,9 +175,9 @@ Per-package work:
 ## Layout
 
 - `packages/cg-org-sync` (`@cg-link/org-sync`) — the shared library. Schemas, server route handlers, store, client, and token helpers. Consumed by everything else. Subpath exports: `./schemas`, `./server`, `./utils`, `./types`, `./client`.
-- `packages/seed` (`@cg-link/seed`) — seed org profiles for the demo, deliberately inconsistent across systems. GrantPortal seeds **three** orgs and FunderHub **two**: Agile Six (the drifted pair the demo is about) from `agile-six.ts`, plus invented ones from `other-orgs.ts`, which exist so the organization picker has a choice in it and something to grey out. One of the invented pair is GrantPortal-only — a `funderhubId` of `null` — which is what makes the picker's "holds no organization with that EIN" reachable, and what keeps FunderHub partial about whole records as well as about fields. Both copies of each extra org are derived from one shared description, so they cannot drift apart and read as a second disagreement; `PORTAL_SEEDS`/`FUNDERHUB_SEEDS` are the full per-system lists, Agile Six first, and the singletons stay for the specs. Plus `demo-users.ts`: the two people the demo signs in as and which orgs each may touch on each system. The grants live next to the profiles they point at; `demoUsers({ admin, "portal-only" })` applies the environment's addresses over the placeholders (an empty override is ignored, so an unset variable cannot blank out an address and strip someone's access), and `grantsFor(systemId, email, users)` is the lookup. Each user carries a `role`, so a caller can tell which person is which without matching on an address that may have been overridden.
-- `apps/portal`, `apps/funderhub`, `apps/temelio-adapter`, `apps/link` — SvelteKit apps on the Cloudflare adapter, deployed as Workers. `portal`/`funderhub` are CommonGrants-native systems, `temelio-adapter` is a conformant proxy over a non-protocol vendor, `link` is the widget. `portal` and `funderhub` serve the org routes; `link` serves its own `/api/compare`, `/api/sync` and `/api/orgs` routes and the widget page over them; `temelio-adapter` serves the same three org routes over a vendor's own API, in one of two modes.
-- Wiring in `portal`/`funderhub` is the same nineteen files in each, differing only in seed, `SYSTEM_ID`, `unwritableFields`, the signing key, and the system's own name and palette: `src/lib/server/store.ts` (module-level `MemoryOrgStore`, `SYSTEM_ID`, and `routesFor(principal)` — the only way `/common-grants/*` reaches the store, so a protocol route cannot serve it unscoped, plus `unscopedRoutes` for this system's own pages), `src/lib/server/keys.ts` (imports `SIGNING_KEY_JWK` once per isolate, memoized by value), `src/routes/common-grants/orgs/{+server.ts,[orgId]/+server.ts}`, `src/routes/[x+2e]well-known/jwks.json/+server.ts` (the `[x+2e]` escape is how SvelteKit spells a leading dot, which its router otherwise skips), `src/routes/__test/reset/+server.ts`, `src/hooks.server.ts` (`requireAccess` on `/common-grants/`, principal onto `event.locals`), `src/app.d.ts` (which declares `Locals.principal` and the `CgLink` global the embed loader provides), `src/lib/server/oauth.ts` (builds an `OAuthConfig` per request from env, since `$env/dynamic/private` is empty at module load), `src/routes/oauth/{authorize,callback,fake-login}/+server.ts`, `src/routes/token/+server.ts`, `.env.example`, `src/routes/+layout.svelte` (the chrome every page sits under: this system's sticky colour bar with its name in it, and the palette — `--brand`, `--bg`, `--border` and the rest — as custom properties on `:root`, so the two systems cannot be mistaken for each other mid-demo and a page styles itself in terms of "this system's colour" rather than a hex it repeats), the route list and profile link on `src/routes/{+page.svelte,+page.server.ts}`, and the profile page itself, `src/routes/orgs/[orgId]/{+page.server.ts,+page.svelte}` (which also carries the Open Link control) — plus `@cg-link/seed` in `package.json`. The profile page is deliberately outside the bearer guard (which matches `/common-grants/` only) and reads `unscopedRoutes` rather than `routesFor`: it is the system's own screen, and auth on it is out of scope for the demo. Whether it offers a website box is read off that system's own `unwritableFields`, so FunderHub has none without the file saying so. The `oauth` routes and `/token` sit outside the bearer guard by construction: it matches `/common-grants/` only, and a sign-in route that needed a credential would have nowhere to get one. Two app trees instead of one parameterised app is deliberate — the demo's story is two independent vendors that happen to speak the same contract.
+- `packages/seed` (`@cg-link/seed`) — seed org profiles for the demo, deliberately inconsistent across systems. GrantPortal seeds **three** orgs: Agile Six (whose copies on every system drift apart, which is what the demo is about) from `agile-six.ts`, plus two invented ones from `other-orgs.ts`, which exist so the organization picker has a choice in it and something to grey out. Temelio's fixture holds Agile Six alone, so the invented orgs are what make the picker's "holds no organization with that EIN" reachable. `PORTAL_SEEDS`/`TEMELIO_SEEDS` are the full per-system lists, Agile Six first, and the singletons (`PORTAL_SEED`, `TEMELIO_SEED`, `FLUXX_SEED`) stay for the specs. Plus `demo-users.ts`: the two people the demo signs in as and which orgs each may touch on each system. The grants live next to the profiles they point at; `demoUsers({ admin, "portal-only" })` applies the environment's addresses over the placeholders (an empty override is ignored, so an unset variable cannot blank out an address and strip someone's access), and `grantsFor(systemId, email, users)` is the lookup. Each user carries a `role`, so a caller can tell which person is which without matching on an address that may have been overridden.
+- `apps/portal`, `apps/temelio-adapter`, `apps/fluxx-adapter`, `apps/link` — SvelteKit apps on the Cloudflare adapter, deployed as Workers. `portal` is a CommonGrants-native system, `temelio-adapter` a conformant proxy over a non-protocol vendor, `fluxx-adapter` a read-only proxy over Fluxx Open Exchange, `link` the widget. `portal` serves the org routes; `link` serves its own `/api/compare`, `/api/sync` and `/api/orgs` routes and the widget page over them; the two adapters serve the same org routes over a vendor's own API, each in one of two modes.
+- Wiring in `portal` is these files: `src/lib/server/store.ts` (module-level `MemoryOrgStore`, `SYSTEM_ID`, and `routesFor(principal)` — the only way `/common-grants/*` reaches the store, so a protocol route cannot serve it unscoped, plus `unscopedRoutes` for this system's own pages), `src/lib/server/keys.ts` (imports `SIGNING_KEY_JWK` once per isolate, memoized by value), `src/routes/common-grants/orgs/{+server.ts,[orgId]/+server.ts}`, `src/routes/[x+2e]well-known/jwks.json/+server.ts` (the `[x+2e]` escape is how SvelteKit spells a leading dot, which its router otherwise skips), `src/routes/__test/reset/+server.ts`, `src/hooks.server.ts` (`requireAccess` on `/common-grants/`, principal onto `event.locals`), `src/app.d.ts` (which declares `Locals.principal` and the `CgLink` global the embed loader provides), `src/lib/server/oauth.ts` (builds an `OAuthConfig` per request from env, since `$env/dynamic/private` is empty at module load), `src/routes/oauth/{authorize,callback,fake-login}/+server.ts`, `src/routes/token/+server.ts`, `.env.example`, `src/routes/+layout.svelte` (the chrome every page sits under: this system's sticky colour bar with its name in it, and the palette — `--brand`, `--bg`, `--border` and the rest — as custom properties on `:root`, so the system cannot be mistaken for another mid-demo and a page styles itself in terms of "this system's colour" rather than a hex it repeats), the route list and profile link on `src/routes/{+page.svelte,+page.server.ts}`, and the profile page itself, `src/routes/orgs/[orgId]/{+page.server.ts,+page.svelte}` (which also carries the Open Link control) — plus `@cg-link/seed` in `package.json`. The profile page is deliberately outside the bearer guard (which matches `/common-grants/` only) and reads `unscopedRoutes` rather than `routesFor`: it is the system's own screen, and auth on it is out of scope for the demo. Which boxes it offers is read off the system's own `unwritableFields`, so a field the system declines gets no box without the file saying so. The `oauth` routes and `/token` sit outside the bearer guard by construction: it matches `/common-grants/` only, and a sign-in route that needed a credential would have nowhere to get one. The adapters repeat the same wiring rather than sharing a parameterised app, deliberately — the demo's story is independent vendors that happen to speak the same contract.
 - Wiring in `link`: `src/lib/server/sources.ts` (the `SourceConfig[]` registry, now carrying each system's `authorizeUrl`, `tokenUrl`, `capabilities`, `website` and `status`), `src/lib/server/embed.ts` (the `EMBED_ALLOWED_ORIGINS` list, read per request, and the `frame-ancestors` directive built from it), `src/hooks.server.ts` (that directive onto every HTML response — a hook rather than `kit.csp` because the list comes from env, which `svelte.config.js` cannot see), `static/embed.js` (the loader a host page includes; plain script, no bundling, `CgLink.open({ linkOrigin, registry, id, host, onSynced, onClose })`), `src/routes/api/{compare,sync,orgs}/+server.ts` (thin — validate with a small Zod schema, call the fan-out with `tokensFromHeader(request)`, `json()` the result; `orgs` additionally answers 401 when the result's `connection` is `not-connected`, since an empty list and "we never asked" mean opposite things to the picker), `src/lib/api-types.ts` (type-only re-exports so the page and the e2e specs name one type), and the connect flow: `src/routes/api/connect/start/+server.ts` (generate the PKCE pair, keep the verifier in an `HttpOnly` cookie keyed by `state`, 302 to the system), `src/routes/connect/callback/+server.ts` (exchange the code server-to-server, then either `postMessage` to the opener or write `sessionStorage` and return to the widget; `Accept: application/json` takes a third exit for the e2e suite), `src/lib/server/connect.ts` (the cookie's name and shape), and `src/lib/tokens.ts` (the browser's `sessionStorage` half, client-safe). Adding a third system is still one entry in `sources.ts`; no route changes.
 - The widget is `src/routes/+page.server.ts` (returns the source catalog, plus the `?host=`/`?parent=` the embed loader introduces itself with, both judged against configuration before they reach the browser — first paint is a title and one button, since Link has no credentials until someone signs in), `src/routes/+page.svelte` (all the state, both `fetch`es, the popup that each sign-in runs in, and the `postMessage` bridge to a host page), `src/lib/components/{LinkModal,SystemList,ComparisonGrid,SyncResults}.svelte` — `LinkModal` is a native `<dialog>` owning only which step someone is on (`pick`, `sign-in`, `waiting`, `orgs`, `no-match`, `denied`), so every decision with a consequence stays in the page or the library; it is handed a `loadOrgs` callback rather than the tokens, and an `OrgLock` rather than the rule for applying one — and `src/lib/demo.ts` (the default EIN, the `Selection` type, and re-exports of `EIN_REGISTRY`/`formatFieldValue`/`directionOf`/`syncTargets` — client-safe, unlike `$lib/server/sources.ts`). Embedded, a host bar names the system whose page is framing us and offers Close. Controls carry `data-testid`s the browser specs select by, and `<main>` publishes `data-ready` on mount because everything is server-rendered and clickable a moment before it is live.
 - `apps/temelio-adapter/src/lib/server/temelio/` — everything that knows Temelio's own API, kept in one directory so the vendor-specific half stays liftable: `records.ts` (Zod schemas for the vendor record, unknown keys stripped), `mapping.ts` (`toOrganization` and `toMetadataPatch`, plus `MAPPED_FIELDS`/`DROPPED_FIELDS`, which a test holds to the fixture's own keys), `api.ts` (`TemelioApi` and the HTTP client, with the write allowlist), `store.ts` (`TemelioOrgStore`, an `OrgStore` the shared handlers can serve), `fixture.ts` (the seeded record and `FakeTemelioApi`, which is also the offline mode). The adapter reads a funder's _copy_ of a grantee profile, not the nonprofit's own record — a funder account cannot reach the latter.
@@ -200,7 +199,7 @@ GET   /.well-known/jwks.json          this system's public keys
 The shared handlers live in `packages/cg-org-sync/src/server/org-routes.ts` and are written against
 config, not any one app. Every rule a change has to pass lives in `applyOrgPatch(orgId, patch,
 config)` — drop unwritable, apply, re-validate, write — which `updateOrg` calls after parsing the
-body, and which the portals' own edit forms call directly with their own parse. An edit typed into a
+body, and which GrantPortal's own edit form calls directly with its own parse. An edit typed into a
 portal and one pushed by the widget are then the same edit rather than two paths that agree today;
 the parse stays the caller's, since only the caller knows what a rejection should look like to
 whoever sent it. A system supplies an `OrgRoutesConfig`: its `store`, its `source` name
@@ -209,7 +208,7 @@ is **not** an error — the field is dropped and named in the response message, 
 the value went no further (top-level keys only — `socials`, not `socials.website`). `updateOrg`
 validates the patched result but stores the _unvalidated_ object, because the schemas strip unknown
 keys and a patch must never be what deletes what an older sender left behind. Each app is expected
-to import these handlers and wire them to its own routes; `portal` and `funderhub` do.
+to import these handlers and wire them to its own routes; `portal` and both adapters do.
 
 **Every system mints and verifies its own access tokens.** `server/tokens.ts` holds the ES256
 half: `loadSigningKey` imports a system's private JWK and derives its `kid` from the RFC 7638
@@ -217,7 +216,7 @@ thumbprint (a thumbprint, not a random id, so two isolates booting from the same
 same JWKS), `mintAccessToken` signs `{ iss, aud, sub, orgs }`, `verifyAccessToken` checks signature,
 audience, `kid` and — when present — expiry, and returns a `Principal { sub, orgs }`, and `jwks`
 serves the public half. `aud` is what makes a token per-system: one minted by GrantPortal names
-GrantPortal and is refused at FunderHub, which never had the key that signed it. **Access tokens do
+GrantPortal and is refused at Temelio, which never had the key that signed it. **Access tokens do
 not expire.** `mintAccessToken` sets no `exp` unless a caller passes a `ttlSeconds` (the tests do,
 to pin the expiry path), and the OAuth `token` route omits `expires_in`: once a person has linked a
 system they stay linked for the tab, so the demo never lands on Reconnect mid-walk. A token is still
@@ -304,14 +303,17 @@ absent from the row rather than counted as a disagreement, so a missing field ne
 conflict. Values compare by canonical JSON with keys sorted, so two systems that serialize the same
 address in a different key order still agree. Adding a field to the demo is one entry in
 `DEMO_FIELDS`. The last three — `mission`, `emails.primary` and `phones.primary.number` — were
-chosen because every system can store them, and because each reads differently: the email is a
-disagreement FunderHub is the outlier on, the phone an agreement, the mission a gap FunderHub never
-filled in. The compared phone path is the leaf rather than `phones.primary`, since the portals seed
+chosen because every writable system can store them; on the seeds GrantPortal and Temelio agree on
+all three, and Fluxx — which carries no email or phone — upper-cases the mission. The compared phone path is the leaf rather than `phones.primary`, since GrantPortal seeds
 an `isMobile` the adapter's mapping never produces and the object would otherwise land in a cell as
 raw JSON. `utils/direction.ts` holds the other half of what the widget does with a comparison:
 `directionOf(pickedSourceIds, hostId)` is `push` when there is no host, when every pick came from
 the host, or when the picks came from more than one system — mixed origins have no single direction
-and must not be narrowed by a pull's rule — and `pull` when every pick came from one other system.
+and must not be narrowed by a pull's rule — and `pull` when every pick came from one other system,
+unless that system is in the optional `readOnlySourceIds` set: nothing can go back to a read-only
+source, so its values are leaving rather than arriving, and Fluxx's reach Temelio from GrantPortal's
+page as a push. `readOnlySourceIds(sources)` is the one helper both `syncTargets` and the widget
+derive that set with.
 `syncTargets(sources, pickedSourceIds, hostId)` is the four rules deciding where a change may go —
 never a source _every_ pick came from (it already holds them all; one that holds some of them is
 still a target for the rest), never one with an error or no record, never one declaring
@@ -329,7 +331,7 @@ the change was sent; `compareAcrossSources` copies each source's list onto its `
 so the widget can grey Sync out and name the system and field with no extra request, and
 `syncToTargets` refuses a blocked target itself so the API cannot say "accepted" either. The
 duplication is real: Link's lists are hand-kept in `apps/link/src/lib/server/sources.ts`
-(FunderHub's `socials`/`yearFounded`/`orgType`, Temelio's `name`/`orgType`). It is safe only
+(Temelio's `name`/`orgType`). It is safe only
 because the receiver's rule stays authoritative — a hand-kept list can over-block but never
 under-block, since anything it misses is still dropped and named by the system itself. The honest
 fix is each system publishing its own capabilities, which v0.4.0 does not define. `SourceConfig`
@@ -394,7 +396,7 @@ RFC 7396 spells clearing a field.
 
 **Link forwards tokens; it never holds or verifies them.** `SOURCE_TOKENS_HEADER`
 (`x-source-tokens`, `client/org-client.ts`) carries one token per source as
-`portal=<jwt>, funderhub=<jwt>`; `tokensFromHeader(request)` parses it into a `TokenProvider` and
+`portal=<jwt>, temelio=<jwt>`; `tokensFromHeader(request)` parses it into a `TokenProvider` and
 `sourceTokensHeader(tokens)` builds it. The parse is deliberately lenient — an entry it cannot read
 is skipped rather than failing the request, so one malformed pair costs only that source, and a
 source left out simply reads as not connected. A missing token raises `NotConnectedError`, which the

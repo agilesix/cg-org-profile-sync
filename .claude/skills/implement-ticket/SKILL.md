@@ -65,8 +65,8 @@ issues, ask which issue they mean.
    | `packages/cg-org-sync` | `@cg-link/org-sync`        | `pnpm --filter @cg-link/org-sync check` (`tsc --noEmit`)                  | `pnpm --filter @cg-link/org-sync test` (Vitest) |
    | `packages/seed`        | `@cg-link/seed`            | `pnpm --filter @cg-link/seed check`                                       | `pnpm --filter @cg-link/seed test`              |
    | `apps/portal`          | `@cg-link/portal`          | `pnpm --filter @cg-link/portal check` (`svelte-kit sync && svelte-check`) | none — no harness                               |
-   | `apps/funderhub`       | `@cg-link/funderhub`       | `pnpm --filter @cg-link/funderhub check`                                  | none                                            |
-   | `apps/temelio-adapter` | `@cg-link/temelio-adapter` | `pnpm --filter @cg-link/temelio-adapter check`                            | none                                            |
+   | `apps/temelio-adapter` | `@cg-link/temelio-adapter` | `pnpm --filter @cg-link/temelio-adapter check`                            | `pnpm --filter @cg-link/temelio-adapter test`   |
+   | `apps/fluxx-adapter`   | `@cg-link/fluxx-adapter`   | `pnpm --filter @cg-link/fluxx-adapter check`                              | `pnpm --filter @cg-link/fluxx-adapter test`     |
    | `apps/link`            | `@cg-link/link`            | `pnpm --filter @cg-link/link check`                                       | none                                            |
 
    Run one test file or name:
@@ -240,7 +240,7 @@ Ticket: #1153-T3
 Refs HHS/simpler-grants-protocol#1153
 ```
 
-Scopes in use: `org-sync`, `seed`, `portal`, `funderhub`, `link`, `temelio-adapter`, or none for
+Scopes in use: `org-sync`, `seed`, `portal`, `link`, `temelio-adapter`, `fluxx-adapter`, or none for
 repo-wide changes. The `Refs` line must be the cross-repo form — the issue lives in
 `HHS/simpler-grants-protocol`, not here.
 

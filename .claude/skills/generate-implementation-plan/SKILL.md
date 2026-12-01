@@ -32,9 +32,9 @@ Workspaces you'll be scoping tickets against (`pnpm-workspace.yaml` is authorita
 | `packages/cg-org-sync` | `@cg-link/org-sync`        | Shared library: Zod schemas, server route handlers, store, planned client/token helpers |
 | `packages/seed`        | `@cg-link/seed`            | Seed org profiles, deliberately inconsistent across systems                             |
 | `apps/portal`          | `@cg-link/portal`          | CommonGrants-native system (dev :5173)                                                  |
-| `apps/funderhub`       | `@cg-link/funderhub`       | CommonGrants-native system (dev :5174)                                                  |
 | `apps/temelio-adapter` | `@cg-link/temelio-adapter` | Conformant proxy over a non-protocol vendor (dev :5175)                                 |
 | `apps/link`            | `@cg-link/link`            | The widget (dev :5176)                                                                  |
+| `apps/fluxx-adapter`   | `@cg-link/fluxx-adapter`   | Read-only proxy over Fluxx Open Exchange (dev :5177)                                    |
 
 ## Workflow
 

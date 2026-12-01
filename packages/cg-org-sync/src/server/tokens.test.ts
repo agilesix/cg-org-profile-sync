@@ -18,7 +18,7 @@ async function freshSigningKey(): Promise<SigningKey> {
 }
 
 const portalKey = await freshSigningKey();
-const funderhubKey = await freshSigningKey();
+const hubKey = await freshSigningKey();
 
 describe("loadSigningKey", () => {
   it("imports a real ES256 private JWK and exposes a kid and a public JWK with no private scalar", () => {
@@ -79,12 +79,12 @@ describe("mintAccessToken / verifyAccessToken", () => {
 
   it("rejects a token signed by another system's key", async () => {
     const claims: AccessTokenClaims = {
-      iss: "funderhub",
+      iss: "hub",
       aud: "portal",
       sub: "link-widget",
       orgs: ["org-1"],
     };
-    const token = await mintAccessToken(funderhubKey, claims);
+    const token = await mintAccessToken(hubKey, claims);
 
     await expect(verifyAccessToken(portalKey, token, { audience: "portal" })).rejects.toThrow();
   });
@@ -92,7 +92,7 @@ describe("mintAccessToken / verifyAccessToken", () => {
   it("rejects a token whose aud does not match the audience being verified against", async () => {
     const claims: AccessTokenClaims = {
       iss: "portal",
-      aud: "funderhub",
+      aud: "hub",
       sub: "link-widget",
       orgs: ["org-1"],
     };
