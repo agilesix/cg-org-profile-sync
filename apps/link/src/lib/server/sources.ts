@@ -80,6 +80,23 @@ export const SOURCES: readonly SourceConfig[] = [
     unwritableFields: ["name", "orgType"],
   },
 
+  {
+    // Read-only, and the first system here that is: Fluxx Open Exchange
+    // republishes public registers (IRS filings and the like) and takes no
+    // writes from anyone. Its values are worth sending elsewhere — the adapter
+    // exists so a profile can be filled in from the public record — but nothing
+    // is ever sent to it, which `write: false` makes a rule rather than a
+    // convention: `syncTargets` never offers it and `syncToTargets` refuses it
+    // without a request.
+    id: "fluxx",
+    label: "Fluxx",
+    website: "open.fluxx.io",
+    baseUrl: "http://localhost:5177",
+    authorizeUrl: "http://localhost:5177/oauth/authorize",
+    tokenUrl: "http://localhost:5177/token",
+    capabilities: { read: true, write: false },
+  },
+
   // Named, not wired up. Every one of these is a real product, listed the way
   // Plaid lists a bank it has not integrated: the name and the site, and a row
   // that will not start a flow.
@@ -90,7 +107,6 @@ export const SOURCES: readonly SourceConfig[] = [
   // contact one of these fails immediately and loudly rather than reaching
   // some real company's servers.
   comingSoon("simpler-grants", "SimplerGrants", "simpler.grants.gov"),
-  comingSoon("fluxx", "Fluxx", "fluxx.io"),
   comingSoon("submittable", "Submittable", "submittable.com"),
   comingSoon("foundant", "Foundant GLM", "foundant.com"),
 ];

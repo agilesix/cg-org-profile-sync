@@ -81,6 +81,14 @@
             <span class="name">{source.label}</span>
             {#if source.website}<span class="site">{source.website}</span>{/if}
           </span>
+          <!--
+            Said before anyone signs in, because it changes what linking the
+            system is for: its values can be sent elsewhere, and nothing is
+            ever sent to it.
+          -->
+          {#if !source.capabilities.write}
+            <span class="tag" data-testid="read-only-{source.id}">Read only</span>
+          {/if}
         </button>
       {:else}
         <div class="row soon" data-testid="system-soon-{source.id}" aria-disabled="true">
@@ -89,7 +97,7 @@
             <span class="name">{source.label}</span>
             {#if source.website}<span class="site">{source.website}</span>{/if}
           </span>
-          <span class="soon-tag">Coming soon</span>
+          <span class="tag">Coming soon</span>
         </div>
       {/if}
     </li>
@@ -178,7 +186,7 @@
     /* Legible, not invisible: the row is meant to be read, just not clicked. */
     opacity: 0.55;
   }
-  .soon-tag {
+  .tag {
     margin-left: auto;
     flex: none;
     font-size: 0.68rem;
@@ -208,7 +216,7 @@
       color: #0f1615;
     }
     .site,
-    .soon-tag,
+    .tag,
     .empty {
       color: #8a9895;
     }

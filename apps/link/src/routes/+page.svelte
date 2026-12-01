@@ -33,6 +33,7 @@
   import {
     EIN_REGISTRY,
     directionOf,
+    readOnlySourceIds,
     formatFieldValue,
     syncTargets,
     type ConnectOutcome,
@@ -359,8 +360,17 @@
    * direction, and `directionOf` calls that a push — so the pull's "only the
    * host" rule applies exactly when every pick came from one other system,
    * which is the case where "bring this into the page I am on" means something.
+   *
+   * Except when that one system is read-only. Nothing can go back to it, so
+   * its values are leaving rather than arriving, and a pull's narrowing would
+   * only stop them reaching anywhere but the host. `readOnlySourceIds` is the
+   * same helper `syncTargets` uses, so the label and the targets agree.
    */
-  const direction = $derived(picks.length === 0 ? null : directionOf(pickedSourceIds, host));
+  const direction = $derived(
+    picks.length === 0
+      ? null
+      : directionOf(pickedSourceIds, host, readOnlySourceIds(comparison?.sources ?? [])),
+  );
 
   /**
    * The systems a change could actually reach, given what is picked.
@@ -1054,9 +1064,7 @@
 
     <section class="panel" data-testid="panel">
       {#if picks.length === 0}
-        <p class="prompt" data-testid="prompt">
-          Click a value to choose it.
-        </p>
+        <p class="prompt" data-testid="prompt">Click a value to choose it.</p>
       {:else}
         <ul class="picks" data-testid="selection">
           {#each picks as choice (choice.path)}
@@ -1317,9 +1325,13 @@
   main[data-embedded="true"] .linked-org {
     margin-top: 1rem;
   }
+  /* Side by side and wrapping, rather than one system per line: a fourth
+     linked system was the line that pushed the column past the frame. */
   main[data-embedded="true"] .chips {
     margin: 1rem 0 1.25rem;
-    gap: 0.3rem;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 0.3rem 1.5rem;
   }
   .role {
     margin: 0 0 0.5rem;

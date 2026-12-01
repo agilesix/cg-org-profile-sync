@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { SourceResolution } from "../types.js";
-import { directionOf, syncTargets } from "./direction.js";
+import { directionOf, readOnlySourceIds, syncTargets } from "./direction.js";
 
 function source(overrides: Partial<SourceResolution> & { id: string }): SourceResolution {
   return {
@@ -37,6 +37,21 @@ describe("directionOf", () => {
     // selected, without a pull's narrowing applied to it.
     expect(directionOf(["portal", "funderhub"], "portal")).toBe("push");
     expect(directionOf(["funderhub", "temelio"], "portal")).toBe("push");
+  });
+
+  it("is a push when every pick came from a read-only system, even with a host", () => {
+    // A read-only system can never be pulled into the host's page by a rule that
+    // would then offer only the host; the set goes outward to every writable system.
+    const readOnly = new Set(["fluxx"]);
+
+    expect(directionOf(["fluxx"], "portal", readOnly)).toBe("push");
+    expect(directionOf(["fluxx", "fluxx"], "portal", readOnly)).toBe("push");
+  });
+
+  it("is still a pull from a writable system when a read-only one is named", () => {
+    // The exception is about where the picks came from, not about a read-only
+    // system merely being present.
+    expect(directionOf(["temelio"], "portal", new Set(["fluxx"]))).toBe("pull");
   });
 
   it("is a push when nothing is picked", () => {
@@ -168,5 +183,43 @@ describe("syncTargets", () => {
     const sources = [source({ id: "portal" }), source({ id: "funderhub" })];
 
     expect(syncTargets(sources, [], null).map((s) => s.id)).toEqual(["portal", "funderhub"]);
+  });
+  it("offers the host and every other writable system when every pick came from a read-only one", () => {
+    // Nothing can go back to a read-only system, so its values are leaving
+    // rather than arriving — and narrowing them to the host would stop them
+    // reaching the one system the person linked it to fill in.
+    const sources = [
+      source({ id: "portal" }),
+      source({ id: "fluxx", capabilities: { read: true, write: false } }),
+      source({ id: "temelio" }),
+    ];
+
+    expect(syncTargets(sources, ["fluxx"], "portal").map((s) => s.id)).toEqual([
+      "portal",
+      "temelio",
+    ]);
+  });
+
+  it("still offers the other writable systems from a read-only one when the host cannot take it", () => {
+    // A pull would offer nowhere here. This is a push, so the host dropping out
+    // costs only the host.
+    const sources = [
+      source({ id: "portal", error: "unreachable" }),
+      source({ id: "fluxx", capabilities: { read: true, write: false } }),
+      source({ id: "temelio" }),
+    ];
+
+    expect(syncTargets(sources, ["fluxx"], "portal").map((s) => s.id)).toEqual(["temelio"]);
+  });
+});
+
+describe("readOnlySourceIds", () => {
+  it("names exactly the sources that declare write: false", () => {
+    const sources = [
+      source({ id: "portal" }),
+      source({ id: "fluxx", capabilities: { read: true, write: false } }),
+    ];
+
+    expect([...readOnlySourceIds(sources)]).toEqual(["fluxx"]);
   });
 });

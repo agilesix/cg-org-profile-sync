@@ -37,9 +37,10 @@ the last step.
    linked, because then there is no host to vouch for anybody.
 
 4. **Open the picker.** Click the button. The modal lists seven grant management systems, each with
-   its name and site: GrantPortal, FunderHub and Temelio, then SimplerGrants, Fluxx, Submittable
-   and Foundant GLM marked **Coming soon**. Worth saying out loud that the list is configuration —
-   the four stubs are entries in a registry, not code — and that clicking one does nothing on
+   its name and site: GrantPortal, FunderHub, Temelio and Fluxx (tagged **Read only** — values come
+   out of the public register, nothing goes back), then SimplerGrants, Submittable and Foundant GLM
+   marked **Coming soon**. Worth saying out loud that the list is configuration —
+   the three stubs are entries in a registry, not code — and that clicking one does nothing on
    purpose. There is a search box if you want to show it.
 5. **Link FunderHub** as `admin@example.org` — GrantPortal is already linked, so this is the first
    sign-in of the demo. Picking it opens a sign-in step; **Continue with

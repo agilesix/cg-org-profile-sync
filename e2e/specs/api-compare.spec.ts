@@ -15,16 +15,29 @@ import { expect, rowFor, test } from "../fixtures.js";
 test("every configured source answers with its own id for the org", async ({ api }) => {
   const result = await api.compare();
 
-  expect(result.sources.map((source) => source.id)).toEqual(["portal", "funderhub", "temelio"]);
+  expect(result.sources.map((source) => source.id)).toEqual([
+    "portal",
+    "funderhub",
+    "temelio",
+    "fluxx",
+  ]);
 
-  for (const source of result.sources) {
+  // Fluxx is configured, and this client never signed in to it — so it reads
+  // as not connected, without a request, and the rest of the fan-out goes on.
+  const fluxx = result.sources.find((source) => source.id === "fluxx");
+  expect(fluxx?.connection).toBe("not-connected");
+
+  const connected = result.sources.filter((source) => source.connection !== "not-connected");
+  expect(connected).toHaveLength(3);
+
+  for (const source of connected) {
     expect(source.error, `${source.id} did not answer`).toBeUndefined();
     expect(source.orgId, `${source.id} holds no record of the org`).not.toBeNull();
   }
 
   // Ids are assigned per system, so the same org has three of them. If any two
   // matched, the widget would be reading one system twice.
-  const ids = result.sources.map((source) => source.orgId);
+  const ids = connected.map((source) => source.orgId);
   expect(new Set(ids).size).toBe(ids.length);
 });
 
@@ -126,7 +139,7 @@ test("an org no system holds comes back as sources with no record, not an error"
 }) => {
   const result = await api.compare("000000000");
 
-  for (const source of result.sources) {
+  for (const source of result.sources.filter((s) => s.connection !== "not-connected")) {
     expect(source.error, `${source.id} treated an unknown EIN as a failure`).toBeUndefined();
     expect(source.orgId).toBeNull();
   }

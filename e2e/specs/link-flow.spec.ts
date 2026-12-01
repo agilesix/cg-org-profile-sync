@@ -18,7 +18,7 @@ import { ADMIN_EMAIL, PORTAL_ONLY_ORG } from "../env.js";
 import { connect, expect, openWidget, signInVia, test } from "../fixtures.js";
 
 /** Every system the picker names but this demo cannot connect. */
-const COMING_SOON = ["simpler-grants", "fluxx", "submittable", "foundant"] as const;
+const COMING_SOON = ["simpler-grants", "submittable", "foundant"] as const;
 
 test("linking two systems, from an empty widget to a comparison", async ({ page }) => {
   await openWidget(page);
@@ -31,10 +31,16 @@ test("linking two systems, from an empty widget to a comparison", async ({ page 
 
   await page.getByTestId("link-system").click();
 
-  // Seven systems: the three this demo runs, and four it only names.
+  // Seven systems: the four this demo runs, and three it only names.
   await expect(page.getByTestId("pick-system-portal")).toBeVisible();
   await expect(page.getByTestId("pick-system-funderhub")).toBeVisible();
   await expect(page.getByTestId("pick-system-temelio")).toBeVisible();
+  await expect(page.getByTestId("pick-system-fluxx")).toBeVisible();
+
+  // Fluxx can be linked, and says up front that nothing is sent to it. The
+  // writable systems carry no such tag.
+  await expect(page.getByTestId("read-only-fluxx")).toHaveText("Read only");
+  await expect(page.getByTestId("read-only-portal")).toHaveCount(0);
 
   for (const id of COMING_SOON) {
     await expect(page.getByTestId(`system-soon-${id}`)).toContainText("Coming soon");

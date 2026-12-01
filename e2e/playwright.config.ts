@@ -1,5 +1,11 @@
 import { defineConfig, devices } from "@playwright/test";
-import { FUNDERHUB_ORIGIN, LINK_ORIGIN, PORTAL_ORIGIN, TEMELIO_ORIGIN } from "./env.js";
+import {
+  FLUXX_ORIGIN,
+  FUNDERHUB_ORIGIN,
+  LINK_ORIGIN,
+  PORTAL_ORIGIN,
+  TEMELIO_ORIGIN,
+} from "./env.js";
 
 const isCI = Boolean(process.env.CI);
 
@@ -84,6 +90,20 @@ export default defineConfig({
       // is refused by the reset fixture instead, which is the case this cannot
       // reach.
       env: { TEMELIO_MODE: "fixture" },
+    },
+    {
+      command: "pnpm --filter @cg-link/fluxx-adapter dev",
+      url: FLUXX_ORIGIN,
+      reuseExistingServer: !isCI,
+      timeout: 120_000,
+      stdout: "pipe",
+      stderr: "pipe",
+
+      // Pinned to the fake for the same reason as the Temelio adapter's, with
+      // a different risk: live mode writes nothing, but it reads Fluxx's public
+      // API under a shared rate limit, and a suite must not depend on a third
+      // party being up — or spend that party's budget — to pass.
+      env: { FLUXX_MODE: "fixture" },
     },
     {
       command: "pnpm --filter @cg-link/link dev",

@@ -15,6 +15,7 @@
 
 import type { APIRequestContext, FrameLocator, Page } from "@playwright/test";
 import {
+  FLUXX_ORG_ID,
   FUNDERHUB_ORG_ID,
   FUNDERHUB_SEED,
   PORTAL_ORG_ID,
@@ -226,12 +227,13 @@ test("embedded, the grid is the only thing that scrolls", async ({ page }) => {
 
   const widget = await openLinkOver(page);
 
-  // All three, because that is the state the demo runs in and it is the worst
-  // case for height: every system linked is another chip above the grid. With
-  // two it fits easily; three is where the column and the grid were both
+  // Every system, because that is the state the demo runs in and it is the
+  // worst case for height: every system linked is another chip above the grid.
+  // With two it fits easily; three is where the column and the grid were both
   // scrolling before the chrome was trimmed.
   await connectInFrame(page, widget, "funderhub", ADMIN_EMAIL, FUNDERHUB_ORG_ID);
   await connectInFrame(page, widget, "temelio", ADMIN_EMAIL, TEMELIO_ORG_ID);
+  await connectInFrame(page, widget, "fluxx", ADMIN_EMAIL, FLUXX_ORG_ID);
   await expect(widget.getByTestId("grid")).toBeVisible();
 
   const layout = await widget.locator("body").evaluate(() => {

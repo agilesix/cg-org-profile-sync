@@ -16,7 +16,7 @@ token that names the orgs its bearer may touch, over their own drifted seed. The
 of them are written and tested, and `apps/link` now serves `GET /api/compare`, `POST /api/sync` and
 `GET /api/orgs` for real against both systems over its source registry — so two systems _are_ read together, and a
 chosen value does reach them — and `pnpm e2e` now proves it end to end: the `e2e/` Playwright
-workspace boots all three apps and drives Link's two routes against the real portal and funderhub,
+workspace boots every app and drives Link's two routes against the real portal and funderhub,
 so the data exchange is pinned by a test rather than by a curl someone ran once. Link's **page** is
 now the widget: `apps/link/+page.svelte` renders the comparison grid, picks a value per row (several
 rows at a time, each removable, all sent as one patch per target), syncs them, and
@@ -33,7 +33,7 @@ through the same `applyOrgPatch` its `PATCH` route goes through — so the demo 
 data lives rather than in the widget, and an edit typed on a portal is the disagreement the widget
 then finds. Link uses it, and now in the Plaid shape: the widget opens on a title and one "Link
 Grant Management System" button, which opens a modal listing every system in the catalog — the
-three real ones and four named `coming-soon` — and walks pick → sign in → choose an organization →
+four real ones — Fluxx read-only, tagged so on its row — and three named `coming-soon` — and walks pick → sign in → choose an organization →
 linked. The organization step lists what that system says the person may touch, and once one is
 chosen every later system is locked to it: `selectableOrgs` marks the rows a second system may
 offer (by EIN, falling back to name when the linked organization publishes none) and the widget
@@ -311,7 +311,11 @@ an `isMobile` the adapter's mapping never produces and the object would otherwis
 raw JSON. `utils/direction.ts` holds the other half of what the widget does with a comparison:
 `directionOf(pickedSourceIds, hostId)` is `push` when there is no host, when every pick came from
 the host, or when the picks came from more than one system — mixed origins have no single direction
-and must not be narrowed by a pull's rule — and `pull` when every pick came from one other system.
+and must not be narrowed by a pull's rule — and `pull` when every pick came from one other system,
+unless that system is in the optional `readOnlySourceIds` set: nothing can go back to a read-only
+source, so its values are leaving rather than arriving, and Fluxx's reach Temelio from GrantPortal's
+page as a push. `readOnlySourceIds(sources)` is the one helper both `syncTargets` and the widget
+derive that set with.
 `syncTargets(sources, pickedSourceIds, hostId)` is the four rules deciding where a change may go —
 never a source _every_ pick came from (it already holds them all; one that holds some of them is
 still a target for the rest), never one with an error or no record, never one declaring
