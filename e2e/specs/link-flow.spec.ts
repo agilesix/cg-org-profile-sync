@@ -9,11 +9,11 @@
  * spec fails, the demo is broken, which is the only thing it exists to say.
  *
  * It ends on the beat that needs the seeds to disagree: an organization
- * GrantPortal knows and FunderHub has never heard of, which is what the
+ * GrantPortal knows and Temelio has never heard of, which is what the
  * organization step's "no organization with that EIN" is for.
  */
 
-import { AGILE_SIX_EIN, FUNDERHUB_ORG_ID, PORTAL_ORG_ID, PORTAL_SEED } from "@cg-link/seed";
+import { AGILE_SIX_EIN, PORTAL_ORG_ID, PORTAL_SEED, TEMELIO_ORG_ID } from "@cg-link/seed";
 import { ADMIN_EMAIL, PORTAL_ONLY_ORG } from "../env.js";
 import { connect, expect, openWidget, signInVia, test } from "../fixtures.js";
 
@@ -31,9 +31,8 @@ test("linking two systems, from an empty widget to a comparison", async ({ page 
 
   await page.getByTestId("link-system").click();
 
-  // Seven systems: the four this demo runs, and three it only names.
+  // The systems this demo runs, and three it only names.
   await expect(page.getByTestId("pick-system-portal")).toBeVisible();
-  await expect(page.getByTestId("pick-system-funderhub")).toBeVisible();
   await expect(page.getByTestId("pick-system-temelio")).toBeVisible();
   await expect(page.getByTestId("pick-system-fluxx")).toBeVisible();
 
@@ -74,20 +73,20 @@ test("linking two systems, from an empty widget to a comparison", async ({ page 
 
   // The second system. The button is still there, because linking one is not
   // the end of anything.
-  await signInVia(page, "funderhub", ADMIN_EMAIL);
+  await signInVia(page, "temelio", ADMIN_EMAIL);
 
   // Held to what is already linked. Asserted here rather than left to the
   // `connect` helper, which clicks a row only when it is not already picked —
-  // so delegating would have passed whether or not FunderHub pre-selected
+  // so delegating would have passed whether or not Temelio pre-selected
   // anything, and this is the beat of the second connect worth proving.
-  const matching = page.getByTestId(`org-${FUNDERHUB_ORG_ID}`);
+  const matching = page.getByTestId(`org-${TEMELIO_ORG_ID}`);
   await expect(matching).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByTestId("confirm-org")).toBeEnabled();
   await page.getByTestId("confirm-org").click();
 
   // Both columns, and the disagreement the demo turns on.
   await expect(page.getByTestId("connected-portal")).toBeVisible();
-  await expect(page.getByTestId("connected-funderhub")).toBeVisible();
+  await expect(page.getByTestId("connected-temelio")).toBeVisible();
   await expect(page.getByTestId("row-addresses.primary")).toHaveAttribute("data-status", "differs");
 
   // Nothing went wrong on the way.
@@ -97,26 +96,26 @@ test("linking two systems, from an empty widget to a comparison", async ({ page 
 test("a system that has never heard of the linked organization says so", async ({ page }) => {
   await openWidget(page);
 
-  // Link the one organization GrantPortal holds and FunderHub does not.
+  // Link an organization GrantPortal holds and Temelio does not.
   await connect(page, "portal", ADMIN_EMAIL, PORTAL_ONLY_ORG.id);
   await expect(page.getByTestId("linked-org")).toContainText(PORTAL_ONLY_ORG.name);
 
-  await signInVia(page, "funderhub", ADMIN_EMAIL);
+  await signInVia(page, "temelio", ADMIN_EMAIL);
 
-  // FunderHub signed them in perfectly well — this is not a refusal. It simply
+  // Temelio signed them in perfectly well — this is not a refusal. It simply
   // holds no record of the organization they linked, so there is nothing on
   // its list that could be chosen.
   await expect(page.getByTestId("no-matching-org")).toContainText(PORTAL_ONLY_ORG.ein);
-  await expect(page.getByTestId("no-matching-org")).toContainText("FunderHub");
+  await expect(page.getByTestId("no-matching-org")).toContainText("Temelio");
   await expect(page.getByTestId("confirm-org")).toHaveCount(0);
 
   await page.getByTestId("close-no-match").click();
 
   // And the widget carries on: GrantPortal's copy is still worth showing, and
-  // FunderHub's column says it has no record rather than looking like a system
+  // Temelio's column says it has no record rather than looking like a system
   // that agrees.
   await expect(page.getByTestId("link-modal")).toBeHidden();
   await expect(page.getByTestId("grid")).toContainText(PORTAL_ONLY_ORG.name);
-  await expect(page.getByTestId("source-funderhub")).toHaveAttribute("data-state", "empty");
+  await expect(page.getByTestId("source-temelio")).toHaveAttribute("data-state", "empty");
   await expect(page.getByTestId("problem")).toHaveCount(0);
 });

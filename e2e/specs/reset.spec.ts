@@ -14,22 +14,22 @@
  * sees the seed again if the fixture between them did its job.
  */
 
-import { FUNDERHUB_SEED, PORTAL_SEED } from "@cg-link/seed";
+import { PORTAL_SEED, TEMELIO_SEED } from "@cg-link/seed";
 import { expect, rowFor, test, valueHeldBy } from "../fixtures.js";
 
-test("a spec can move funderhub off its seed", async ({ api }) => {
+test("a spec can move temelio off its seed", async ({ api }) => {
   const before = rowFor(await api.compare(), "addresses.primary");
 
   await api.sync({
     changes: [{ path: "addresses.primary", value: valueHeldBy(before, "portal") }],
-    targets: ["funderhub"],
+    targets: ["temelio"],
   });
 
-  // Asserted on funderhub's own value rather than on the row agreeing: a third
-  // system holds the old address too, so the row still differs after this and
-  // that has nothing to do with whether the write landed.
+  // Asserted on temelio's own value rather than on the row agreeing: the row
+  // reads every system that answered, so its status says as much about the
+  // others as about whether this one write landed.
   const after = rowFor(await api.compare(), "addresses.primary");
-  expect(valueHeldBy(after, "funderhub")).toEqual(PORTAL_SEED.addresses?.primary);
+  expect(valueHeldBy(after, "temelio")).toEqual(PORTAL_SEED.addresses?.primary);
 });
 
 test("and the next spec still starts from the seed", async ({ api }) => {
@@ -37,8 +37,10 @@ test("and the next spec still starts from the seed", async ({ api }) => {
 
   // The write above is gone. If this reads Suite 300, the reset route answered
   // 200 without re-seeding, and every other spec in the suite is only passing
-  // because of the order it happens to run in.
-  expect(valueHeldBy(row, "funderhub")).toEqual(FUNDERHUB_SEED.addresses?.primary);
-  expect(row.values.funderhub).toMatchObject({ street2: "Suite 210" });
+  // because of the order it happens to run in. Temelio is the system worth
+  // proving this on: its reset puts back a fake of someone else's API rather
+  // than an in-memory store of our own, so it is the one most able to drift.
+  expect(valueHeldBy(row, "temelio")).toEqual(TEMELIO_SEED.addresses?.primary);
+  expect(row.values.temelio).toMatchObject({ street2: "Suite 210" });
   expect(row.status).toBe("differs");
 });

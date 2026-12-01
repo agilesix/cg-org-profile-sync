@@ -1,4 +1,4 @@
-import { DEMO_USERS, FUNDERHUB_SEEDS, PORTAL_SEEDS, type DemoRole } from "@cg-link/seed";
+import { DEMO_USERS, PORTAL_SEEDS, TEMELIO_SEEDS, type DemoRole } from "@cg-link/seed";
 
 /**
  * Where the three demo apps live, and what the suite looks the org up by.
@@ -75,34 +75,34 @@ function emailFor(role: DemoRole): string {
   return user.email;
 }
 
-/** Granted the org on both systems. */
+/** Granted the org on every system. */
 export const ADMIN_EMAIL = emailFor("admin");
 
-/** Granted the org on GrantPortal and nothing on FunderHub — the demo's negative beat. */
+/** Granted the org on GrantPortal and nothing on Temelio — the demo's negative beat. */
 export const PORTAL_ONLY_EMAIL = emailFor("portal-only");
 
 /**
- * The organization GrantPortal holds and FunderHub has never heard of.
+ * The organization GrantPortal holds and Temelio has never heard of.
  *
  * Derived from the seeds rather than named, so it follows them if the demo
  * data changes. This is what makes the organization step's "no organization
  * with that EIN" reachable from a browser: link this one first, then sign in
- * to FunderHub and there is nothing there it could be.
+ * to Temelio and there is nothing there it could be. Computed against the
+ * adapter's fixture seed, which is what the suite always runs — the sandbox's
+ * allowlist is not this suite's to rely on.
  */
 function onlyOnPortal(): { id: string; ein: string; name: string } {
-  const funderhubEins = new Set(
-    FUNDERHUB_SEEDS.map((seed) => seed.identifiers?.[EIN_REGISTRY]?.id),
-  );
+  const temelioEins = new Set(TEMELIO_SEEDS.map((seed) => seed.identifiers?.[EIN_REGISTRY]?.id));
 
   for (const seed of PORTAL_SEEDS) {
     const ein = seed.identifiers?.[EIN_REGISTRY]?.id;
 
-    if (ein !== undefined && !funderhubEins.has(ein)) {
+    if (ein !== undefined && !temelioEins.has(ein)) {
       return { id: seed.id, ein, name: seed.name };
     }
   }
 
-  throw new Error("every GrantPortal org is also on FunderHub, so the no-match beat cannot be run");
+  throw new Error("every GrantPortal org is also on Temelio, so the no-match beat cannot be run");
 }
 
 export const PORTAL_ONLY_ORG = onlyOnPortal();

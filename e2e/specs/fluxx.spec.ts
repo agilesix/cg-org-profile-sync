@@ -32,8 +32,8 @@ import {
  * A Link client holding Fluxx's token as well as Temelio's.
  *
  * Built here rather than in the shared `api` fixture: the other API specs pin
- * the seed's disagreements between the three writable systems, and Fluxx's
- * upper-cased register data would be a fourth opinion on every one of them.
+ * the seed's disagreements between the writable systems, and Fluxx's
+ * upper-cased register data would be a third opinion on every one of them.
  */
 async function linkWithFluxx(request: APIRequestContext): Promise<LinkApi> {
   return new LinkApi(request, {

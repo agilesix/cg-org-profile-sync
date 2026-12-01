@@ -118,7 +118,7 @@ describe("requireAccess", () => {
     const key = await buildKey();
     const token = await mintAccessToken(key, {
       iss: "portal",
-      aud: "funderhub",
+      aud: "hub",
       sub: "user-1",
       orgs: "*",
     });

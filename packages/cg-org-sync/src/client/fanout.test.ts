@@ -1,10 +1,5 @@
-import {
-  AGILE_SIX_EIN,
-  FUNDERHUB_ORG_ID,
-  FUNDERHUB_SEED,
-  PORTAL_ORG_ID,
-  PORTAL_SEED,
-} from "@cg-link/seed";
+import { AGILE_SIX_EIN, PORTAL_ORG_ID, PORTAL_SEED } from "@cg-link/seed";
+import { PARTIAL_ORG_ID, PARTIAL_SEED } from "../test-support/partial-org.js";
 import { describe, expect, it } from "vitest";
 import type { Organization } from "../schemas/index.js";
 import type { JsonObject, SourceConfig, TokenProvider } from "../types.js";
@@ -19,10 +14,10 @@ const PORTAL_SOURCE: SourceConfig = {
   enabled: true,
 };
 
-const FUNDERHUB_SOURCE: SourceConfig = {
-  id: "funderhub",
-  label: "FunderHub",
-  baseUrl: "https://funderhub.example.com",
+const HUB_SOURCE: SourceConfig = {
+  id: "hub",
+  label: "Hub",
+  baseUrl: "https://hub.example.com",
   enabled: true,
 };
 
@@ -330,15 +325,15 @@ describe("compareAcrossSources", () => {
   it("resolves each enabled source's org id and compares DEMO_FIELDS across them", async () => {
     const fetch = stubFetchByOrigin({
       "https://portal.example.com": listEnvelope([PORTAL_SEED]),
-      "https://funderhub.example.com": listEnvelope([FUNDERHUB_SEED]),
+      "https://hub.example.com": listEnvelope([PARTIAL_SEED]),
     });
     const tokens = new StaticTokenProvider({
       portal: "portal-token",
-      funderhub: "funderhub-token",
+      hub: "hub-token",
     });
 
     const result = await compareAcrossSources("org:us:ein", AGILE_SIX_EIN, {
-      sources: [PORTAL_SOURCE, FUNDERHUB_SOURCE],
+      sources: [PORTAL_SOURCE, HUB_SOURCE],
       tokens,
       fetch,
     });
@@ -358,9 +353,9 @@ describe("compareAcrossSources", () => {
         unwritableFields: [],
       },
       {
-        id: "funderhub",
-        label: "FunderHub",
-        orgId: FUNDERHUB_ORG_ID,
+        id: "hub",
+        label: "Hub",
+        orgId: PARTIAL_ORG_ID,
         connection: "connected",
         capabilities: both,
         unwritableFields: [],
@@ -377,21 +372,21 @@ describe("compareAcrossSources", () => {
   });
 
   it("copies each source's unwritableFields onto its resolution, defaulting to an empty array", async () => {
-    const funderhubWithUnwritable: SourceConfig = {
-      ...FUNDERHUB_SOURCE,
+    const hubWithUnwritable: SourceConfig = {
+      ...HUB_SOURCE,
       unwritableFields: ["socials", "yearFounded"],
     };
     const fetch = stubFetchByOrigin({
       "https://portal.example.com": listEnvelope([PORTAL_SEED]),
-      "https://funderhub.example.com": listEnvelope([FUNDERHUB_SEED]),
+      "https://hub.example.com": listEnvelope([PARTIAL_SEED]),
     });
     const tokens = new StaticTokenProvider({
       portal: "portal-token",
-      funderhub: "funderhub-token",
+      hub: "hub-token",
     });
 
     const result = await compareAcrossSources("org:us:ein", AGILE_SIX_EIN, {
-      sources: [PORTAL_SOURCE, funderhubWithUnwritable],
+      sources: [PORTAL_SOURCE, hubWithUnwritable],
       tokens,
       fetch,
     });
@@ -399,22 +394,22 @@ describe("compareAcrossSources", () => {
     const portal = result.sources.find((source) => source.id === "portal");
     expect(portal?.unwritableFields).toEqual([]);
 
-    const funderhub = result.sources.find((source) => source.id === "funderhub");
-    expect(funderhub?.unwritableFields).toEqual(["socials", "yearFounded"]);
+    const hub = result.sources.find((source) => source.id === "hub");
+    expect(hub?.unwritableFields).toEqual(["socials", "yearFounded"]);
   });
 
   it("reports a source that returns 401 by id while the other source still contributes", async () => {
     const fetch = stubFetchByOrigin({
       "https://portal.example.com": errorEnvelope(401, "GrantPortal rejected the request."),
-      "https://funderhub.example.com": listEnvelope([FUNDERHUB_SEED]),
+      "https://hub.example.com": listEnvelope([PARTIAL_SEED]),
     });
     const tokens = new StaticTokenProvider({
       portal: "portal-token",
-      funderhub: "funderhub-token",
+      hub: "hub-token",
     });
 
     const result = await compareAcrossSources("org:us:ein", AGILE_SIX_EIN, {
-      sources: [PORTAL_SOURCE, FUNDERHUB_SOURCE],
+      sources: [PORTAL_SOURCE, HUB_SOURCE],
       tokens,
       fetch,
     });
@@ -424,26 +419,26 @@ describe("compareAcrossSources", () => {
     expect(typeof portal?.error).toBe("string");
     expect(portal?.error).toContain("GrantPortal");
 
-    const funderhub = result.sources.find((source) => source.id === "funderhub");
-    expect(funderhub?.orgId).toBe(FUNDERHUB_ORG_ID);
-    expect(funderhub?.error).toBeUndefined();
+    const hub = result.sources.find((source) => source.id === "hub");
+    expect(hub?.orgId).toBe(PARTIAL_ORG_ID);
+    expect(hub?.error).toBeUndefined();
 
     const name = result.fields.find((field) => field.path === "name");
-    expect(name?.values["funderhub"]).toBe(FUNDERHUB_SEED.name);
+    expect(name?.values["hub"]).toBe(PARTIAL_SEED.name);
   });
 
   it("reports a source that is unreachable by id while the other source still contributes", async () => {
     const fetch = stubFetchByOrigin({
       "https://portal.example.com": new TypeError("fetch failed"),
-      "https://funderhub.example.com": listEnvelope([FUNDERHUB_SEED]),
+      "https://hub.example.com": listEnvelope([PARTIAL_SEED]),
     });
     const tokens = new StaticTokenProvider({
       portal: "portal-token",
-      funderhub: "funderhub-token",
+      hub: "hub-token",
     });
 
     const result = await compareAcrossSources("org:us:ein", AGILE_SIX_EIN, {
-      sources: [PORTAL_SOURCE, FUNDERHUB_SOURCE],
+      sources: [PORTAL_SOURCE, HUB_SOURCE],
       tokens,
       fetch,
     });
@@ -453,23 +448,23 @@ describe("compareAcrossSources", () => {
     expect(typeof portal?.error).toBe("string");
     expect(portal?.error).toContain("GrantPortal");
 
-    const funderhub = result.sources.find((source) => source.id === "funderhub");
-    expect(funderhub?.orgId).toBe(FUNDERHUB_ORG_ID);
-    expect(funderhub?.error).toBeUndefined();
+    const hub = result.sources.find((source) => source.id === "hub");
+    expect(hub?.orgId).toBe(PARTIAL_ORG_ID);
+    expect(hub?.error).toBeUndefined();
   });
 
   it("does not report an error when a source simply holds no matching org", async () => {
     const fetch = stubFetchByOrigin({
       "https://portal.example.com": listEnvelope([]),
-      "https://funderhub.example.com": listEnvelope([FUNDERHUB_SEED]),
+      "https://hub.example.com": listEnvelope([PARTIAL_SEED]),
     });
     const tokens = new StaticTokenProvider({
       portal: "portal-token",
-      funderhub: "funderhub-token",
+      hub: "hub-token",
     });
 
     const result = await compareAcrossSources("org:us:ein", AGILE_SIX_EIN, {
-      sources: [PORTAL_SOURCE, FUNDERHUB_SOURCE],
+      sources: [PORTAL_SOURCE, HUB_SOURCE],
       tokens,
       fetch,
     });
@@ -478,23 +473,23 @@ describe("compareAcrossSources", () => {
     expect(portal?.orgId).toBeNull();
     expect(portal?.error).toBeUndefined();
 
-    const funderhub = result.sources.find((source) => source.id === "funderhub");
-    expect(funderhub?.orgId).toBe(FUNDERHUB_ORG_ID);
-    expect(funderhub?.error).toBeUndefined();
+    const hub = result.sources.find((source) => source.id === "hub");
+    expect(hub?.orgId).toBe(PARTIAL_ORG_ID);
+    expect(hub?.error).toBeUndefined();
   });
 
   it("marks a source that answers normally as connected", async () => {
     const fetch = stubFetchByOrigin({
       "https://portal.example.com": listEnvelope([PORTAL_SEED]),
-      "https://funderhub.example.com": listEnvelope([FUNDERHUB_SEED]),
+      "https://hub.example.com": listEnvelope([PARTIAL_SEED]),
     });
     const tokens = new StaticTokenProvider({
       portal: "portal-token",
-      funderhub: "funderhub-token",
+      hub: "hub-token",
     });
 
     const result = await compareAcrossSources("org:us:ein", AGILE_SIX_EIN, {
-      sources: [PORTAL_SOURCE, FUNDERHUB_SOURCE],
+      sources: [PORTAL_SOURCE, HUB_SOURCE],
       tokens,
       fetch,
     });
@@ -505,15 +500,15 @@ describe("compareAcrossSources", () => {
   it("marks a source as connected even when it simply holds no matching org", async () => {
     const fetch = stubFetchByOrigin({
       "https://portal.example.com": listEnvelope([]),
-      "https://funderhub.example.com": listEnvelope([FUNDERHUB_SEED]),
+      "https://hub.example.com": listEnvelope([PARTIAL_SEED]),
     });
     const tokens = new StaticTokenProvider({
       portal: "portal-token",
-      funderhub: "funderhub-token",
+      hub: "hub-token",
     });
 
     const result = await compareAcrossSources("org:us:ein", AGILE_SIX_EIN, {
-      sources: [PORTAL_SOURCE, FUNDERHUB_SOURCE],
+      sources: [PORTAL_SOURCE, HUB_SOURCE],
       tokens,
       fetch,
     });
@@ -527,15 +522,15 @@ describe("compareAcrossSources", () => {
   it("marks a source that answers 401 as expired rather than not-connected, since it needs Reconnect, not Connect", async () => {
     const fetch = stubFetchByOrigin({
       "https://portal.example.com": errorEnvelope(401, "GrantPortal rejected the request."),
-      "https://funderhub.example.com": listEnvelope([FUNDERHUB_SEED]),
+      "https://hub.example.com": listEnvelope([PARTIAL_SEED]),
     });
     const tokens = new StaticTokenProvider({
       portal: "portal-token",
-      funderhub: "funderhub-token",
+      hub: "hub-token",
     });
 
     const result = await compareAcrossSources("org:us:ein", AGILE_SIX_EIN, {
-      sources: [PORTAL_SOURCE, FUNDERHUB_SOURCE],
+      sources: [PORTAL_SOURCE, HUB_SOURCE],
       tokens,
       fetch,
     });
@@ -545,22 +540,22 @@ describe("compareAcrossSources", () => {
     expect(portal?.orgId).toBeNull();
     expect(typeof portal?.error).toBe("string");
 
-    const funderhub = result.sources.find((source) => source.id === "funderhub");
-    expect(funderhub?.connection).toBe("connected");
+    const hub = result.sources.find((source) => source.id === "hub");
+    expect(hub?.connection).toBe("connected");
   });
 
   it("marks a source that fails with a 500 as connected, since being refused is different from never being let in", async () => {
     const fetch = stubFetchByOrigin({
       "https://portal.example.com": errorEnvelope(500, "GrantPortal had a problem."),
-      "https://funderhub.example.com": listEnvelope([FUNDERHUB_SEED]),
+      "https://hub.example.com": listEnvelope([PARTIAL_SEED]),
     });
     const tokens = new StaticTokenProvider({
       portal: "portal-token",
-      funderhub: "funderhub-token",
+      hub: "hub-token",
     });
 
     const result = await compareAcrossSources("org:us:ein", AGILE_SIX_EIN, {
-      sources: [PORTAL_SOURCE, FUNDERHUB_SOURCE],
+      sources: [PORTAL_SOURCE, HUB_SOURCE],
       tokens,
       fetch,
     });
@@ -574,13 +569,13 @@ describe("compareAcrossSources", () => {
   it("reports a source with no connected token as not-connected without sending it a request, while the other source still answers", async () => {
     const { fetch, calls } = captureFetch(
       stubFetchByOrigin({
-        "https://funderhub.example.com": listEnvelope([FUNDERHUB_SEED]),
+        "https://hub.example.com": listEnvelope([PARTIAL_SEED]),
       }),
     );
-    const tokens = new PartialTokenProvider({ funderhub: "funderhub-token" }, ["portal"]);
+    const tokens = new PartialTokenProvider({ hub: "hub-token" }, ["portal"]);
 
     const result = await compareAcrossSources("org:us:ein", AGILE_SIX_EIN, {
-      sources: [PORTAL_SOURCE, FUNDERHUB_SOURCE],
+      sources: [PORTAL_SOURCE, HUB_SOURCE],
       tokens,
       fetch,
     });
@@ -590,9 +585,9 @@ describe("compareAcrossSources", () => {
     expect(portal?.orgId).toBeNull();
     expect(typeof portal?.error).toBe("string");
 
-    const funderhub = result.sources.find((source) => source.id === "funderhub");
-    expect(funderhub?.connection).toBe("connected");
-    expect(funderhub?.orgId).toBe(FUNDERHUB_ORG_ID);
+    const hub = result.sources.find((source) => source.id === "hub");
+    expect(hub?.connection).toBe("connected");
+    expect(hub?.orgId).toBe(PARTIAL_ORG_ID);
 
     // The point of "not connected": no credential means no request was ever
     // sent, unlike a forwarded request that would 401 and look the same from
@@ -642,19 +637,16 @@ describe("syncToTargets", () => {
           patch: () =>
             revisionEnvelope("Change applied", revision(PORTAL_SOURCE, mergePatch, PORTAL_SEED)),
         }),
-        "https://funderhub.example.com": respondByMethod({
-          get: () => listEnvelope([FUNDERHUB_SEED]),
+        "https://hub.example.com": respondByMethod({
+          get: () => listEnvelope([PARTIAL_SEED]),
           patch: () =>
-            revisionEnvelope(
-              "Change applied",
-              revision(FUNDERHUB_SOURCE, mergePatch, FUNDERHUB_SEED),
-            ),
+            revisionEnvelope("Change applied", revision(HUB_SOURCE, mergePatch, PARTIAL_SEED)),
         }),
       }),
     );
     const tokens = new StaticTokenProvider({
       portal: "portal-token",
-      funderhub: "funderhub-token",
+      hub: "hub-token",
     });
 
     const result = await syncToTargets(
@@ -662,13 +654,13 @@ describe("syncToTargets", () => {
         registry: "org:us:ein",
         id: AGILE_SIX_EIN,
         changes: [{ path: "socials.website", value: "https://agile6.com" }],
-        targets: ["portal", "funderhub"],
+        targets: ["portal", "hub"],
       },
-      { sources: [PORTAL_SOURCE, FUNDERHUB_SOURCE], tokens, fetch },
+      { sources: [PORTAL_SOURCE, HUB_SOURCE], tokens, fetch },
     );
 
     expect(result.results).toEqual([
-      // FunderHub's snapshot here is `FUNDERHUB_SEED` unchanged, which does not
+      // Hub's snapshot here is `PARTIAL_SEED` unchanged, which does not
       // model `socials` at all — so even though it answered 200, the value
       // never landed there.
       {
@@ -680,7 +672,7 @@ describe("syncToTargets", () => {
         notStored: [],
       },
       {
-        id: "funderhub",
+        id: "hub",
         ok: true,
         status: 200,
         message: "Change applied",
@@ -701,28 +693,28 @@ describe("syncToTargets", () => {
   it("passes a target's decline message through verbatim", async () => {
     const message = "Change applied. This system does not store socials.";
     const fetch = stubFetchByOrigin({
-      "https://funderhub.example.com": respondByMethod({
-        get: () => listEnvelope([FUNDERHUB_SEED]),
-        patch: () => revisionEnvelope(message, revision(FUNDERHUB_SOURCE, {}, FUNDERHUB_SEED)),
+      "https://hub.example.com": respondByMethod({
+        get: () => listEnvelope([PARTIAL_SEED]),
+        patch: () => revisionEnvelope(message, revision(HUB_SOURCE, {}, PARTIAL_SEED)),
       }),
     });
-    const tokens = new StaticTokenProvider({ funderhub: "funderhub-token" });
+    const tokens = new StaticTokenProvider({ hub: "hub-token" });
 
     const result = await syncToTargets(
       {
         registry: "org:us:ein",
         id: AGILE_SIX_EIN,
         changes: [{ path: "socials.website", value: "https://agile6.com" }],
-        targets: ["funderhub"],
+        targets: ["hub"],
       },
-      { sources: [FUNDERHUB_SOURCE], tokens, fetch },
+      { sources: [HUB_SOURCE], tokens, fetch },
     );
 
-    // FunderHub's own message says it did not store `socials`; its snapshot
-    // agrees — `FUNDERHUB_SEED` unchanged holds no `socials` at all.
+    // Hub's own message says it did not store `socials`; its snapshot
+    // agrees — `PARTIAL_SEED` unchanged holds no `socials` at all.
     expect(result.results).toEqual([
       {
-        id: "funderhub",
+        id: "hub",
         ok: true,
         status: 200,
         message,
@@ -741,18 +733,15 @@ describe("syncToTargets", () => {
           throw new Error("portal should never receive a PATCH when it has no resolved org id");
         },
       }),
-      "https://funderhub.example.com": respondByMethod({
-        get: () => listEnvelope([FUNDERHUB_SEED]),
+      "https://hub.example.com": respondByMethod({
+        get: () => listEnvelope([PARTIAL_SEED]),
         patch: () =>
-          revisionEnvelope(
-            "Change applied",
-            revision(FUNDERHUB_SOURCE, mergePatch, FUNDERHUB_SEED),
-          ),
+          revisionEnvelope("Change applied", revision(HUB_SOURCE, mergePatch, PARTIAL_SEED)),
       }),
     });
     const tokens = new StaticTokenProvider({
       portal: "portal-token",
-      funderhub: "funderhub-token",
+      hub: "hub-token",
     });
 
     const result = await syncToTargets(
@@ -760,9 +749,9 @@ describe("syncToTargets", () => {
         registry: "org:us:ein",
         id: AGILE_SIX_EIN,
         changes: [{ path: "socials.website", value: "https://agile6.com" }],
-        targets: ["portal", "funderhub"],
+        targets: ["portal", "hub"],
       },
-      { sources: [PORTAL_SOURCE, FUNDERHUB_SOURCE], tokens, fetch },
+      { sources: [PORTAL_SOURCE, HUB_SOURCE], tokens, fetch },
     );
 
     const portal = result.results.find((entry) => entry.id === "portal");
@@ -771,11 +760,11 @@ describe("syncToTargets", () => {
     expect(portal?.message.length).toBeGreaterThan(0);
     expect(portal?.applied).toBe(false);
 
-    // FunderHub's snapshot here is `FUNDERHUB_SEED` unchanged, which does not
+    // Hub's snapshot here is `PARTIAL_SEED` unchanged, which does not
     // model `socials` — so it answered 200 but never stored the value.
-    const funderhub = result.results.find((entry) => entry.id === "funderhub");
-    expect(funderhub).toEqual({
-      id: "funderhub",
+    const hub = result.results.find((entry) => entry.id === "hub");
+    expect(hub).toEqual({
+      id: "hub",
       ok: true,
       status: 200,
       message: "Change applied",
@@ -881,26 +870,23 @@ describe("syncToTargets", () => {
     const mergePatch = buildMergePatch([{ path: "socials.website", value: "https://agile6.com" }]);
     const { fetch, calls } = captureFetch(
       stubFetchByOrigin({
-        "https://funderhub.example.com": respondByMethod({
-          get: () => listEnvelope([FUNDERHUB_SEED]),
+        "https://hub.example.com": respondByMethod({
+          get: () => listEnvelope([PARTIAL_SEED]),
           patch: () =>
-            revisionEnvelope(
-              "Change applied",
-              revision(FUNDERHUB_SOURCE, mergePatch, FUNDERHUB_SEED),
-            ),
+            revisionEnvelope("Change applied", revision(HUB_SOURCE, mergePatch, PARTIAL_SEED)),
         }),
       }),
     );
-    const tokens = new PartialTokenProvider({ funderhub: "funderhub-token" }, ["portal"]);
+    const tokens = new PartialTokenProvider({ hub: "hub-token" }, ["portal"]);
 
     const result = await syncToTargets(
       {
         registry: "org:us:ein",
         id: AGILE_SIX_EIN,
         changes: [{ path: "socials.website", value: "https://agile6.com" }],
-        targets: ["portal", "funderhub"],
+        targets: ["portal", "hub"],
       },
-      { sources: [PORTAL_SOURCE, FUNDERHUB_SOURCE], tokens, fetch },
+      { sources: [PORTAL_SOURCE, HUB_SOURCE], tokens, fetch },
     );
 
     const portal = result.results.find((entry) => entry.id === "portal");
@@ -909,11 +895,11 @@ describe("syncToTargets", () => {
     expect(portal?.message.toLowerCase()).toContain("connect");
     expect(portal?.applied).toBe(false);
 
-    // FunderHub's snapshot here is `FUNDERHUB_SEED` unchanged, which does not
+    // Hub's snapshot here is `PARTIAL_SEED` unchanged, which does not
     // model `socials` — so it answered 200 but never stored the value.
-    const funderhub = result.results.find((entry) => entry.id === "funderhub");
-    expect(funderhub).toEqual({
-      id: "funderhub",
+    const hub = result.results.find((entry) => entry.id === "hub");
+    expect(hub).toEqual({
+      id: "hub",
       ok: true,
       status: 200,
       message: "Change applied",
@@ -938,10 +924,10 @@ describe("syncToTargets with several changes", () => {
     // Both snapshots come back carrying both changes, so `applied` has
     // something to be true about — it is read out of the snapshot, not the 200.
     const portalAfter = { ...PORTAL_SEED, name: "Agile Six Applications, LLC" } as Organization;
-    const funderhubAfter = {
-      ...FUNDERHUB_SEED,
+    const hubAfter = {
+      ...PARTIAL_SEED,
       name: "Agile Six Applications, LLC",
-      addresses: { ...FUNDERHUB_SEED.addresses, primary: PORTAL_SEED.addresses?.primary },
+      addresses: { ...PARTIAL_SEED.addresses, primary: PORTAL_SEED.addresses?.primary },
     } as Organization;
 
     const { fetch, calls } = captureFetch(
@@ -951,19 +937,16 @@ describe("syncToTargets with several changes", () => {
           patch: () =>
             revisionEnvelope("Change applied", revision(PORTAL_SOURCE, mergePatch, portalAfter)),
         }),
-        "https://funderhub.example.com": respondByMethod({
-          get: () => listEnvelope([FUNDERHUB_SEED]),
+        "https://hub.example.com": respondByMethod({
+          get: () => listEnvelope([PARTIAL_SEED]),
           patch: () =>
-            revisionEnvelope(
-              "Change applied",
-              revision(FUNDERHUB_SOURCE, mergePatch, funderhubAfter),
-            ),
+            revisionEnvelope("Change applied", revision(HUB_SOURCE, mergePatch, hubAfter)),
         }),
       }),
     );
     const tokens = new StaticTokenProvider({
       portal: "portal-token",
-      funderhub: "funderhub-token",
+      hub: "hub-token",
     });
 
     const result = await syncToTargets(
@@ -971,9 +954,9 @@ describe("syncToTargets with several changes", () => {
         registry: "org:us:ein",
         id: AGILE_SIX_EIN,
         changes,
-        targets: ["portal", "funderhub"],
+        targets: ["portal", "hub"],
       },
-      { sources: [PORTAL_SOURCE, FUNDERHUB_SOURCE], tokens, fetch },
+      { sources: [PORTAL_SOURCE, HUB_SOURCE], tokens, fetch },
     );
 
     expect(result.results).toEqual([
@@ -986,7 +969,7 @@ describe("syncToTargets with several changes", () => {
         message: "Change applied",
       },
       {
-        id: "funderhub",
+        id: "hub",
         ok: true,
         applied: true,
         notStored: [],
@@ -999,19 +982,18 @@ describe("syncToTargets with several changes", () => {
       (request) =>
         request.url.startsWith("https://portal.example.com") && request.method === "PATCH",
     );
-    const funderhubPatches = calls.filter(
-      (request) =>
-        request.url.startsWith("https://funderhub.example.com") && request.method === "PATCH",
+    const hubPatches = calls.filter(
+      (request) => request.url.startsWith("https://hub.example.com") && request.method === "PATCH",
     );
     expect(portalPatches).toHaveLength(1);
-    expect(funderhubPatches).toHaveLength(1);
+    expect(hubPatches).toHaveLength(1);
 
     const expectedBody = {
       name: "Agile Six Applications, LLC",
       addresses: { primary: PORTAL_SEED.addresses?.primary },
     };
     expect(await portalPatches[0]?.json()).toEqual(expectedBody);
-    expect(await funderhubPatches[0]?.json()).toEqual(expectedBody);
+    expect(await hubPatches[0]?.json()).toEqual(expectedBody);
   });
 
   it("reports applied: false when a target stores one change and drops the other", async () => {
@@ -1021,34 +1003,34 @@ describe("syncToTargets with several changes", () => {
       { path: "socials.website", value: "https://agile6.com" },
     ];
 
-    // FunderHub's answer to the real thing: the address landed, `socials` did
+    // Hub's answer to the real thing: the address landed, `socials` did
     // not. The changes went as one patch, so a tick against the row would be
     // claiming the website moved too.
     const after = {
-      ...FUNDERHUB_SEED,
-      addresses: { ...FUNDERHUB_SEED.addresses, primary: address },
+      ...PARTIAL_SEED,
+      addresses: { ...PARTIAL_SEED.addresses, primary: address },
     } as Organization;
     const fetch = stubFetchByOrigin({
-      "https://funderhub.example.com": respondByMethod({
-        get: () => listEnvelope([FUNDERHUB_SEED]),
+      "https://hub.example.com": respondByMethod({
+        get: () => listEnvelope([PARTIAL_SEED]),
         patch: () =>
           revisionEnvelope(
             "Change applied. This system does not store socials.",
-            revision(FUNDERHUB_SOURCE, buildMergePatch(changes), after),
+            revision(HUB_SOURCE, buildMergePatch(changes), after),
           ),
       }),
     });
 
     const result = await syncToTargets(
-      { registry: "org:us:ein", id: AGILE_SIX_EIN, changes, targets: ["funderhub"] },
+      { registry: "org:us:ein", id: AGILE_SIX_EIN, changes, targets: ["hub"] },
       {
-        sources: [FUNDERHUB_SOURCE],
-        tokens: new StaticTokenProvider({ funderhub: "funderhub-token" }),
+        sources: [HUB_SOURCE],
+        tokens: new StaticTokenProvider({ hub: "hub-token" }),
         fetch,
       },
     );
 
-    expect(result.results[0]).toMatchObject({ id: "funderhub", ok: true, applied: false });
+    expect(result.results[0]).toMatchObject({ id: "hub", ok: true, applied: false });
   });
 
   it("merges two changes under the same parent into one object on the wire", async () => {
@@ -1089,11 +1071,11 @@ describe("syncToTargets and capabilities", () => {
     // and letting it refuse would make the declaration decorative — and on a
     // system that happened to accept the write, wrong.
     const readOnly: SourceConfig = {
-      ...FUNDERHUB_SOURCE,
+      ...HUB_SOURCE,
       capabilities: { read: true, write: false },
     };
     const { fetch, calls } = captureFetch(
-      stubFetchByOrigin({ "https://funderhub.example.com": listEnvelope([FUNDERHUB_SEED]) }),
+      stubFetchByOrigin({ "https://hub.example.com": listEnvelope([PARTIAL_SEED]) }),
     );
 
     const { results } = await syncToTargets(
@@ -1103,16 +1085,16 @@ describe("syncToTargets and capabilities", () => {
         changes: [
           { path: "addresses.primary", value: PORTAL_SEED.addresses?.primary as JsonObject },
         ],
-        targets: ["funderhub"],
+        targets: ["hub"],
       },
       {
         sources: [readOnly],
-        tokens: new StaticTokenProvider({ funderhub: "funderhub-token" }),
+        tokens: new StaticTokenProvider({ hub: "hub-token" }),
         fetch,
       },
     );
 
-    expect(results[0]).toMatchObject({ id: "funderhub", ok: false, status: null });
+    expect(results[0]).toMatchObject({ id: "hub", ok: false, status: null });
     expect(results[0]?.message).toContain("does not accept changes");
     expect(results[0]?.applied).toBe(false);
     expect(calls).toHaveLength(0);
@@ -1120,14 +1102,14 @@ describe("syncToTargets and capabilities", () => {
 
   it("writes to a target that declares it can be, so the default is not a blanket refusal", async () => {
     const writable: SourceConfig = {
-      ...FUNDERHUB_SOURCE,
+      ...HUB_SOURCE,
       capabilities: { read: true, write: true },
     };
     const fetch = stubFetchByOrigin({
-      "https://funderhub.example.com": respondByMethod({
-        get: () => listEnvelope([FUNDERHUB_SEED]),
+      "https://hub.example.com": respondByMethod({
+        get: () => listEnvelope([PARTIAL_SEED]),
         patch: () =>
-          revisionEnvelope("Change applied", revision(writable, { mission: "x" }, FUNDERHUB_SEED)),
+          revisionEnvelope("Change applied", revision(writable, { mission: "x" }, PARTIAL_SEED)),
       }),
     });
 
@@ -1138,16 +1120,16 @@ describe("syncToTargets and capabilities", () => {
         changes: [
           { path: "addresses.primary", value: PORTAL_SEED.addresses?.primary as JsonObject },
         ],
-        targets: ["funderhub"],
+        targets: ["hub"],
       },
       {
         sources: [writable],
-        tokens: new StaticTokenProvider({ funderhub: "funderhub-token" }),
+        tokens: new StaticTokenProvider({ hub: "hub-token" }),
         fetch,
       },
     );
 
-    expect(results[0]).toMatchObject({ id: "funderhub", ok: true });
+    expect(results[0]).toMatchObject({ id: "hub", ok: true });
   });
 });
 
@@ -1157,20 +1139,20 @@ describe("syncToTargets and a target that cannot store a field", () => {
     // asked, it keeps what it can, and what it dropped comes back named — so
     // nobody has to unpick a value to send the rest of their choices.
     const declinesSocials: SourceConfig = {
-      ...FUNDERHUB_SOURCE,
+      ...HUB_SOURCE,
       unwritableFields: ["socials"],
     };
     const mergePatch = buildMergePatch([{ path: "socials.website", value: "https://agile6.com" }]);
     const { fetch, calls } = captureFetch(
       stubFetchByOrigin({
-        "https://funderhub.example.com": respondByMethod({
-          get: () => listEnvelope([FUNDERHUB_SEED]),
-          // FunderHub models no `socials` at all, so its snapshot comes back
+        "https://hub.example.com": respondByMethod({
+          get: () => listEnvelope([PARTIAL_SEED]),
+          // Hub models no `socials` at all, so its snapshot comes back
           // unchanged — which is the whole 200-that-stored-nothing case.
           patch: () =>
             revisionEnvelope(
               "Change applied. This system does not store socials.",
-              revision(FUNDERHUB_SOURCE, mergePatch, FUNDERHUB_SEED),
+              revision(HUB_SOURCE, mergePatch, PARTIAL_SEED),
             ),
         }),
       }),
@@ -1181,11 +1163,11 @@ describe("syncToTargets and a target that cannot store a field", () => {
         registry: "org:us:ein",
         id: AGILE_SIX_EIN,
         changes: [{ path: "socials.website", value: "https://agile6.com" }],
-        targets: ["funderhub"],
+        targets: ["hub"],
       },
       {
         sources: [declinesSocials],
-        tokens: new StaticTokenProvider({ funderhub: "funderhub-token" }),
+        tokens: new StaticTokenProvider({ hub: "hub-token" }),
         fetch,
       },
     );
@@ -1193,7 +1175,7 @@ describe("syncToTargets and a target that cannot store a field", () => {
     // Reached and answered, rather than refused here: `ok` is about the
     // request, `applied` about the outcome, and this is the case where they
     // come apart.
-    expect(results[0]).toMatchObject({ id: "funderhub", ok: true, status: 200 });
+    expect(results[0]).toMatchObject({ id: "hub", ok: true, status: 200 });
     expect(results[0]?.applied).toBe(false);
     expect(results[0]?.notStored).toEqual(["socials.website"]);
 
@@ -1205,7 +1187,7 @@ describe("syncToTargets and a target that cannot store a field", () => {
     // The beat that used to be impossible: one unwritable field no longer
     // costs the person the rest of their picks.
     const declinesSocials: SourceConfig = {
-      ...FUNDERHUB_SOURCE,
+      ...HUB_SOURCE,
       unwritableFields: ["socials"],
     };
     const name = "Agile Six Applications, LLC";
@@ -1215,14 +1197,14 @@ describe("syncToTargets and a target that cannot store a field", () => {
     ]);
     const { fetch } = captureFetch(
       stubFetchByOrigin({
-        "https://funderhub.example.com": respondByMethod({
-          get: () => listEnvelope([FUNDERHUB_SEED]),
-          // The name lands; `socials` does not, because FunderHub has nowhere
+        "https://hub.example.com": respondByMethod({
+          get: () => listEnvelope([PARTIAL_SEED]),
+          // The name lands; `socials` does not, because Hub has nowhere
           // to put it.
           patch: () =>
             revisionEnvelope(
               "Change applied. This system does not store socials.",
-              revision(FUNDERHUB_SOURCE, mergePatch, { ...FUNDERHUB_SEED, name }),
+              revision(HUB_SOURCE, mergePatch, { ...PARTIAL_SEED, name }),
             ),
         }),
       }),
@@ -1236,11 +1218,11 @@ describe("syncToTargets and a target that cannot store a field", () => {
           { path: "name", value: name },
           { path: "socials.website", value: "https://agile6.com" },
         ],
-        targets: ["funderhub"],
+        targets: ["hub"],
       },
       {
         sources: [declinesSocials],
-        tokens: new StaticTokenProvider({ funderhub: "funderhub-token" }),
+        tokens: new StaticTokenProvider({ hub: "hub-token" }),
         fetch,
       },
     );
@@ -1294,7 +1276,7 @@ describe("syncToTargets and a target that cannot store a field", () => {
     // is a reason not to ask; the second is something only the answer can
     // settle.
     const readOnly: SourceConfig = {
-      ...FUNDERHUB_SOURCE,
+      ...HUB_SOURCE,
       capabilities: { read: true, write: false },
     };
     const { fetch, calls } = captureFetch(stubFetchByOrigin({}));
@@ -1304,16 +1286,16 @@ describe("syncToTargets and a target that cannot store a field", () => {
         registry: "org:us:ein",
         id: AGILE_SIX_EIN,
         changes: [{ path: "socials.website", value: "https://agile6.com" }],
-        targets: ["funderhub"],
+        targets: ["hub"],
       },
       {
         sources: [readOnly],
-        tokens: new StaticTokenProvider({ funderhub: "funderhub-token" }),
+        tokens: new StaticTokenProvider({ hub: "hub-token" }),
         fetch,
       },
     );
 
-    expect(results[0]).toMatchObject({ id: "funderhub", ok: false, status: null });
+    expect(results[0]).toMatchObject({ id: "hub", ok: false, status: null });
     expect(results[0]?.notStored).toEqual([]);
     expect(calls).toHaveLength(0);
   });
@@ -1359,35 +1341,32 @@ describe("syncToTargets and applied", () => {
   });
 
   it("reports ok: true but applied: false when a target answers 200 without storing the value", async () => {
-    // The FunderHub-declines-`socials` case: it accepts the request and says so,
+    // The Hub-declines-`socials` case: it accepts the request and says so,
     // but its snapshot is its own address, unchanged — the value never landed.
     const value = PORTAL_SEED.addresses?.primary as JsonObject;
     const mergePatch = buildMergePatch([{ path: "addresses.primary", value: value }]);
     const fetch = stubFetchByOrigin({
-      "https://funderhub.example.com": respondByMethod({
-        get: () => listEnvelope([FUNDERHUB_SEED]),
+      "https://hub.example.com": respondByMethod({
+        get: () => listEnvelope([PARTIAL_SEED]),
         patch: () =>
-          revisionEnvelope(
-            "Change applied",
-            revision(FUNDERHUB_SOURCE, mergePatch, FUNDERHUB_SEED),
-          ),
+          revisionEnvelope("Change applied", revision(HUB_SOURCE, mergePatch, PARTIAL_SEED)),
       }),
     });
-    const tokens = new StaticTokenProvider({ funderhub: "funderhub-token" });
+    const tokens = new StaticTokenProvider({ hub: "hub-token" });
 
     const result = await syncToTargets(
       {
         registry: "org:us:ein",
         id: AGILE_SIX_EIN,
         changes: [{ path: "addresses.primary", value }],
-        targets: ["funderhub"],
+        targets: ["hub"],
       },
-      { sources: [FUNDERHUB_SOURCE], tokens, fetch },
+      { sources: [HUB_SOURCE], tokens, fetch },
     );
 
     expect(result.results).toEqual([
       {
-        id: "funderhub",
+        id: "hub",
         ok: true,
         status: 200,
         message: "Change applied",
@@ -1518,16 +1497,16 @@ describe("compareAcrossSources and capabilities", () => {
   it("carries each source's declared capabilities onto its resolution", async () => {
     const readOnly: SourceConfig = { ...PORTAL_SOURCE, capabilities: { read: true, write: false } };
     const readWrite: SourceConfig = {
-      ...FUNDERHUB_SOURCE,
+      ...HUB_SOURCE,
       capabilities: { read: true, write: true },
     };
     const fetch = stubFetchByOrigin({
       "https://portal.example.com": listEnvelope([PORTAL_SEED]),
-      "https://funderhub.example.com": listEnvelope([FUNDERHUB_SEED]),
+      "https://hub.example.com": listEnvelope([PARTIAL_SEED]),
     });
     const tokens = new StaticTokenProvider({
       portal: "portal-token",
-      funderhub: "funderhub-token",
+      hub: "hub-token",
     });
 
     const result = await compareAcrossSources("org:us:ein", AGILE_SIX_EIN, {
@@ -1539,8 +1518,8 @@ describe("compareAcrossSources and capabilities", () => {
     const portal = result.sources.find((source) => source.id === "portal");
     expect(portal?.capabilities).toEqual({ read: true, write: false });
 
-    const funderhub = result.sources.find((source) => source.id === "funderhub");
-    expect(funderhub?.capabilities).toEqual({ read: true, write: true });
+    const hub = result.sources.find((source) => source.id === "hub");
+    expect(hub?.capabilities).toEqual({ read: true, write: true });
   });
 
   it("defaults an undeclared capability to read and write", async () => {
