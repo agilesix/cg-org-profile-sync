@@ -13,8 +13,9 @@
  */
 
 import type { Address, Organization, OrgSocialLinks } from "@cg-link/org-sync/schemas";
-import { employerTaxId } from "@cg-link/org-sync/utils";
+import { employerTaxId, SHARED_CUSTOM_FIELDS } from "@cg-link/org-sync/utils";
 import type { TemelioAddress, TemelioRecord } from "./records.js";
+import { taxStatusFromTemelio, taxStatusToTemelio } from "./values.js";
 
 /** The registry code naming Temelio as the system that assigned an id. */
 export const TEMELIO_SYSTEM_REGISTRY = "org:temelio:system";
@@ -24,14 +25,17 @@ export const TEMELIO_SYSTEM_REGISTRY = "org:temelio:system";
  *
  * These are profile facts somebody typed, so dropping them would lose data the
  * protocol simply has no name for. `customFields` is where the protocol puts
- * exactly that.
+ * exactly that, under the vendor's own name.
+ *
+ * `legalStatus` is not among them: it is the tax status Fluxx also holds, so
+ * it goes under the shared `taxStatus` key, through `values.ts`, where the two
+ * can be compared.
  */
 const CUSTOM_FIELD_KEYS = [
   "dba",
   "vision",
   "description",
   "guidestarProfile",
-  "legalStatus",
   "irsRecipientStatus",
 ] as const;
 
@@ -51,6 +55,7 @@ export const MAPPED_FIELDS: readonly string[] = [
   "mailingAddress",
   "orgEmail",
   "phoneNumber",
+  "legalStatus",
   ...CUSTOM_FIELD_KEYS,
 ];
 
@@ -311,8 +316,22 @@ function writableFields(org: Organization): TemelioWritable {
     phoneNumber: org.phones?.primary
       ? `${org.phones.primary.countryCode} ${org.phones.primary.number}`
       : undefined,
+    legalStatus: legalStatus(org),
     ...customFieldValues(org),
   };
+}
+
+/**
+ * The shared tax status in Temelio's spelling.
+ *
+ * Read back through the same map `toOrganization` reads it in through, so a
+ * record holding a variant spelling diffs as unchanged rather than being
+ * rewritten into Temelio's own spelling on every sync.
+ */
+function legalStatus(org: Organization): string | undefined {
+  const value = org.customFields?.[SHARED_CUSTOM_FIELDS.taxStatus]?.value;
+
+  return typeof value === "string" ? taxStatusToTemelio(value).value : undefined;
 }
 
 /** The named vendor fields, read back out of `customFields`. */
@@ -452,6 +471,22 @@ function toCustomFields(record: TemelioRecord): Organization["customFields"] | u
     if (value) {
       customFields[key] = { name: key, fieldType: "string", value };
     }
+  }
+
+  const held = text(record.legalStatus);
+
+  if (held) {
+    const { value, mapped } = taxStatusFromTemelio(held);
+    const key = SHARED_CUSTOM_FIELDS.taxStatus;
+
+    customFields[key] = mapped
+      ? { name: key, fieldType: "string", value }
+      : {
+          name: key,
+          fieldType: "string",
+          value,
+          description: "Not a tax status this adapter knows; carried as Temelio holds it.",
+        };
   }
 
   return Object.keys(customFields).length > 0 ? customFields : undefined;

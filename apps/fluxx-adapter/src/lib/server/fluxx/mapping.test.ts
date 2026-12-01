@@ -9,6 +9,7 @@ import {
   FLUXX_SYSTEM_REGISTRY,
   fluxxOrgId,
   MAPPED_FIELDS,
+  toFluxxRecord,
   toOrganization,
 } from "./mapping.js";
 import { FluxxRecordSchema } from "./records.js";
@@ -22,7 +23,11 @@ const bareRecord: FluxxRecord = {
   type: "us_npo",
 };
 
-const customField = (name: string, value: string) => ({ name, fieldType: "string", value });
+const customField = (name: string, value: string) => ({
+  name,
+  fieldType: "string" as const,
+  value,
+});
 
 describe("toOrganization", () => {
   it("matches the CommonGrants-shape seed for the same vendor record", () => {
@@ -166,11 +171,20 @@ describe("toOrganization", () => {
     const { taxStatus, classification, irsStatus, rulingYear } = SHARED_CUSTOM_FIELDS;
 
     expect(org.customFields).toEqual({
-      [taxStatus]: customField(taxStatus, "501c3"),
+      [taxStatus]: customField(taxStatus, "501(c)(3)"),
       [classification]: customField(classification, "W20"),
       [irsStatus]: customField(irsStatus, "active_all_sources"),
       [rulingYear]: customField(rulingYear, "2016"),
     });
+  });
+
+  it("carries a class it cannot map under taxStatus unchanged, and says so", () => {
+    const status = toOrganization({ ...bareRecord, nonprofitClass: "501d" }).customFields?.[
+      SHARED_CUSTOM_FIELDS.taxStatus
+    ];
+
+    expect(status?.value).toBe("501d");
+    expect(status?.description).toEqual(expect.any(String));
   });
 
   it("omits the custom fields the record does not carry", () => {
@@ -186,6 +200,98 @@ describe("toOrganization", () => {
 
   it("leaves out customFields when the record carries none of them", () => {
     expect(toOrganization(bareRecord)).not.toHaveProperty("customFields");
+  });
+});
+
+describe("toFluxxRecord", () => {
+  const bareOrg = {
+    id: "00000000-0000-4000-8000-000123456789",
+    name: "Test Org",
+    identifiers: {
+      "org:us:ein": {
+        registry: { code: "org:us:ein", url: "https://commongrants.org/registries/org-us-ein" },
+        id: "123456789",
+      },
+    },
+  };
+
+  it("produces a record that parses under the Fluxx record schema", () => {
+    const result = FluxxRecordSchema.safeParse(toFluxxRecord(FLUXX_SEED));
+
+    expect(result.error?.issues ?? []).toEqual([]);
+    expect(result.success).toBe(true);
+  });
+
+  it("round-trips the seed back to itself through toOrganization", () => {
+    expect(toOrganization(toFluxxRecord(FLUXX_SEED))).toEqual(FLUXX_SEED);
+  });
+
+  it("derives the ids, type and EIN from the organization's EIN", () => {
+    const record = toFluxxRecord(FLUXX_SEED);
+
+    expect(record.ein).toBe(AGILE_SIX_EIN);
+    expect(record.id).toBe(`us_ein.${AGILE_SIX_EIN}`);
+    expect(record.fluxxId).toBe(`fluxx:us.ein.${AGILE_SIX_EIN}`);
+    expect(record.type).toBe("us_npo");
+  });
+
+  it("turns the founding year and ruling year into numbers", () => {
+    const record = toFluxxRecord(FLUXX_SEED);
+
+    expect(record.foundedYear).toBe(2015);
+    expect(record.rulingYear).toBe(2016);
+  });
+
+  it("files the mission as filed with no tax year and repeats it as the description", () => {
+    const record = toFluxxRecord({ ...bareOrg, mission: "WE BUILD THINGS." });
+
+    expect(record.missionAsFiled).toEqual({ text: "WE BUILD THINGS.", taxYear: null });
+    expect(record.description).toBe("WE BUILD THINGS.");
+  });
+
+  it("joins street1 and street2 into the one street line Fluxx has", () => {
+    const record = toFluxxRecord({
+      ...bareOrg,
+      addresses: {
+        primary: {
+          street1: "600 B STREET",
+          street2: "SUITE 100",
+          city: "SAN DIEGO",
+          stateOrProvince: "CA",
+          postalCode: "92101-1234",
+          country: "US",
+        },
+      },
+    });
+
+    expect(record.location).toEqual({
+      street: "600 B STREET, SUITE 100",
+      city: "SAN DIEGO",
+      state: "CA",
+      postalCode: "92101-1234",
+      country: "US",
+    });
+  });
+
+  it("sends null for every field the organization lacks", () => {
+    const record = toFluxxRecord(bareOrg);
+
+    expect(record.website).toBeNull();
+    expect(record.location).toBeNull();
+    expect(record.missionAsFiled).toBeNull();
+    expect(record.foundedYear).toBeNull();
+    expect(record.nonprofitClass).toBeNull();
+  });
+
+  it("writes the canonical 501(c)(3) tax status as 501c3", () => {
+    const record = toFluxxRecord({
+      ...bareOrg,
+      customFields: {
+        [SHARED_CUSTOM_FIELDS.taxStatus]: customField(SHARED_CUSTOM_FIELDS.taxStatus, "501(c)(3)"),
+      },
+    });
+
+    expect(record.nonprofitClass).toBe("501c3");
   });
 });
 

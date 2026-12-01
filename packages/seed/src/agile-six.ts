@@ -199,7 +199,7 @@ export const FLUXX_SEED: Organization = {
     [SHARED_CUSTOM_FIELDS.taxStatus]: {
       name: SHARED_CUSTOM_FIELDS.taxStatus,
       fieldType: "string",
-      value: "501c3",
+      value: "501(c)(3)",
     },
     [SHARED_CUSTOM_FIELDS.classification]: {
       name: SHARED_CUSTOM_FIELDS.classification,

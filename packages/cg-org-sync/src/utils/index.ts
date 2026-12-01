@@ -18,4 +18,5 @@ export type { SyncDirection } from "./direction.js";
 export { blockedChanges, topLevelKey } from "./writability.js";
 export { originIfAllowed, parseOrigin, parseOriginList, sameOriginPath } from "./urls.js";
 export { employerTaxId } from "./ein.js";
-export { SHARED_CUSTOM_FIELDS } from "./custom-fields.js";
+export { SHARED_CUSTOM_FIELDS, TAX_STATUSES, subsectionOf, taxStatusFor } from "./custom-fields.js";
+export type { MappedValue } from "./custom-fields.js";

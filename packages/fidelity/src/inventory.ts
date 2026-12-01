@@ -250,10 +250,10 @@ export const SHARED_FIELDS: readonly SharedEntry[] = [
       canonical: PASS,
     },
     note:
-      'The target key, not today\'s: Fluxx already writes `customFields["taxStatus"]`, but ' +
-      'Temelio\'s adapter still carries this as `customFields["legalStatus"]`, so the two ' +
-      "never meet until #1460-T2 moves it. See `VALUE_SETS.taxStatus`. Absent on Fluxx for a " +
-      "private foundation.",
+      "Canonical value `501(c)(N)`; each adapter maps its own spelling through its " +
+      "`values.ts` and carries anything else unchanged, flagged. The canonical set is " +
+      "`TAX_STATUSES` in `@cg-link/org-sync`; the vendors' sets are `VALUE_SETS.taxStatus`. " +
+      "Absent on Fluxx for a private foundation.",
   },
 ];
 
