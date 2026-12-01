@@ -17,3 +17,5 @@ export { directionOf, syncTargets } from "./direction.js";
 export type { SyncDirection } from "./direction.js";
 export { blockedChanges, topLevelKey } from "./writability.js";
 export { originIfAllowed, parseOrigin, parseOriginList, sameOriginPath } from "./urls.js";
+export { employerTaxId } from "./ein.js";
+export { SHARED_CUSTOM_FIELDS } from "./custom-fields.js";

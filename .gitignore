@@ -15,3 +15,6 @@ test-results/
 
 # Local notes that must not reach the public repo (Temelio API detail)
 *.local.md
+
+# Local implementation plan, read by the plan/implement-ticket skills
+PLAN.md

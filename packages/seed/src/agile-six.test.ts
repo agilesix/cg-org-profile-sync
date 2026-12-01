@@ -1,11 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { OrganizationBaseSchema } from "@cg-link/org-sync/schemas";
-import { AGILE_SIX_EIN, FUNDERHUB_SEED, PORTAL_SEED, TEMELIO_SEED } from "./agile-six.js";
+import {
+  AGILE_SIX_EIN,
+  FLUXX_SEED,
+  FUNDERHUB_SEED,
+  PORTAL_SEED,
+  TEMELIO_SEED,
+} from "./agile-six.js";
 
 const seeds = [
   ["GrantPortal", PORTAL_SEED],
   ["FunderHub", FUNDERHUB_SEED],
   ["Temelio", TEMELIO_SEED],
+  ["Fluxx", FLUXX_SEED],
 ] as const;
 
 describe("seed profiles", () => {
@@ -55,5 +62,13 @@ describe("seed profiles", () => {
     expect(TEMELIO_SEED.addresses?.primary.street2).not.toBe(
       PORTAL_SEED.addresses?.primary.street2,
     );
+  });
+
+  it("gives Fluxx a website no other system holds, and no suite", () => {
+    const others = [PORTAL_SEED, TEMELIO_SEED].map((seed) => seed.socials?.website);
+
+    expect(FLUXX_SEED.socials?.website).toBeTruthy();
+    expect(others).not.toContain(FLUXX_SEED.socials?.website);
+    expect(FLUXX_SEED.addresses?.primary.street2).toBeUndefined();
   });
 });

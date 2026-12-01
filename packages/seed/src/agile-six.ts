@@ -1,4 +1,5 @@
 import type { Organization } from "@cg-link/org-sync/schemas";
+import { SHARED_CUSTOM_FIELDS } from "@cg-link/org-sync/utils";
 
 /**
  * Seed profiles for Agile Six, one per system, deliberately out of step.
@@ -194,4 +195,81 @@ export const TEMELIO_SEED: Organization = {
   mission: MISSION,
   yearFounded: "2015",
   socials: { website: "http://www.agile6.com" },
+};
+
+/**
+ * Fluxx's id for the org, as the adapter's `fluxxOrgId` derives it from the
+ * EIN: a fixed UUID template carrying the nine digits. Written out rather than
+ * imported, since the seed cannot depend on an app; the adapter's mapping test
+ * pins the two together.
+ */
+export const FLUXX_ORG_ID = `00000000-0000-4000-8000-000${AGILE_SIX_EIN}`;
+
+/**
+ * Fluxx Open Exchange's copy: what the IRS holds, which nobody types in.
+ *
+ * Fluxx republishes public registers, so this is the organization as filed
+ * rather than as maintained — and invented, unlike Temelio's, because the real
+ * Fluxx holds no Agile Six. The adapter's fixture serves it in Fluxx's own
+ * shape, upper-cased where IRS data is.
+ *
+ * - the mission and address arrive upper-cased, so they read as differing from
+ *   every other system even where the words agree
+ * - one street line and no suite, because the register has nowhere to put one
+ * - the `https://www.` form of the website, a fourth spelling
+ * - no email or phone: the register does not carry them
+ */
+export const FLUXX_SEED: Organization = {
+  id: FLUXX_ORG_ID,
+  name: LEGAL_NAME,
+  identifiers: {
+    systemId: {
+      registry: { code: "org:fluxx:system" },
+      id: FLUXX_ORG_ID,
+    },
+    "org:us:ein": {
+      registry: {
+        code: "org:us:ein",
+        url: "https://commongrants.org/registries/org-us-ein",
+      },
+      id: AGILE_SIX_EIN,
+    },
+  },
+  addresses: {
+    primary: {
+      street1: "600 B STREET",
+      city: "SAN DIEGO",
+      stateOrProvince: "CA",
+      country: "US",
+      postalCode: "92101",
+    },
+  },
+  mission: MISSION.toUpperCase(),
+  yearFounded: "2015",
+  socials: { website: "https://www.agile6.com" },
+
+  // What the register knows that CommonGrants has no field for, under the
+  // keys every adapter shares.
+  customFields: {
+    [SHARED_CUSTOM_FIELDS.taxStatus]: {
+      name: SHARED_CUSTOM_FIELDS.taxStatus,
+      fieldType: "string",
+      value: "501c3",
+    },
+    [SHARED_CUSTOM_FIELDS.classification]: {
+      name: SHARED_CUSTOM_FIELDS.classification,
+      fieldType: "string",
+      value: "W20",
+    },
+    [SHARED_CUSTOM_FIELDS.irsStatus]: {
+      name: SHARED_CUSTOM_FIELDS.irsStatus,
+      fieldType: "string",
+      value: "active_all_sources",
+    },
+    [SHARED_CUSTOM_FIELDS.rulingYear]: {
+      name: SHARED_CUSTOM_FIELDS.rulingYear,
+      fieldType: "string",
+      value: "2016",
+    },
+  },
 };
