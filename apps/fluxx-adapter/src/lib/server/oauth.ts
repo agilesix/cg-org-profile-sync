@@ -1,0 +1,74 @@
+import {
+  FakeIdentityProvider,
+  GoogleIdentityProvider,
+  type IdentityProvider,
+  type OAuthConfig,
+} from "@cg-link/org-sync/server";
+import { demoUsers, roleFor } from "@cg-link/seed";
+import { env } from "$env/dynamic/private";
+import { signingKey } from "./keys.js";
+import { servedOrgIds, SYSTEM_ID } from "./store.js";
+
+/**
+ * This system as an OAuth authorization server.
+ *
+ * The same shape the Temelio adapter uses. Fluxx itself is public and keyless,
+ * so the sign-in is not guarding Fluxx's data — it is what keeps this system
+ * shaped like every other one in the widget, and what scopes a person to the
+ * organizations in `FLUXX_ORG_ALLOWLIST` rather than to the whole register.
+ */
+
+/** True when this system is running the dev-only fake identity provider. */
+export function usingFakeIdentity(): boolean {
+  return env.IDENTITY_PROVIDER === "fake";
+}
+
+/**
+ * What the OAuth handlers need to know about this system, or `undefined` when
+ * it has no signing key and so cannot mint anything.
+ */
+export async function oauthConfig(url: URL): Promise<OAuthConfig | undefined> {
+  const key = await signingKey();
+
+  if (!key) {
+    return undefined;
+  }
+
+  const users = demoUsers({
+    admin: env.DEMO_ADMIN_EMAIL,
+    "portal-only": env.DEMO_PORTAL_ONLY_EMAIL,
+  });
+
+  return {
+    key,
+    systemId: SYSTEM_ID,
+    issuer: env.SYSTEM_ORIGIN || url.origin,
+    identity: identityProvider(),
+    redirectUris: env.LINK_ORIGIN
+      ? [`${env.LINK_ORIGIN.replace(/\/+$/, "")}/connect/callback`]
+      : [],
+
+    // The admin gets every organization this adapter serves; everybody else
+    // gets nothing, as on the Temelio adapter.
+    grantsFor: (email) => (roleFor(email, users) === "admin" ? servedOrgIds() : []),
+    onProblem: (problem, cause) => {
+      console.error(`OAuth: ${problem}.`);
+
+      if (cause !== undefined) {
+        console.error(cause);
+      }
+    },
+  };
+}
+
+/** Google, or the stand-in that lets the demo and the e2e suite run offline. */
+function identityProvider(): IdentityProvider {
+  if (usingFakeIdentity()) {
+    return new FakeIdentityProvider();
+  }
+
+  return new GoogleIdentityProvider({
+    clientId: env.GOOGLE_CLIENT_ID ?? "",
+    clientSecret: env.GOOGLE_CLIENT_SECRET ?? "",
+  });
+}
