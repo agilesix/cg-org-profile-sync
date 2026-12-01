@@ -1,4 +1,4 @@
-import { base64url, exportJWK, generateKeyPair, jwtVerify } from "jose";
+import { base64url, decodeJwt, exportJWK, generateKeyPair, jwtVerify } from "jose";
 import { describe, expect, it, vi } from "vitest";
 import { FakeIdentityProvider } from "./identity.js";
 import { authorize, callback, token, type OAuthConfig } from "./oauth-routes.js";
@@ -297,7 +297,10 @@ describe("token", () => {
     expect(response.status).toBe(200);
     expect(body).toMatchObject({ token_type: "Bearer" });
     expect(typeof body.access_token).toBe("string");
-    expect(typeof body.expires_in).toBe("number");
+    // Linked is linked: the token never expires, and the response says so by
+    // omitting `expires_in` rather than inventing a number.
+    expect(body).not.toHaveProperty("expires_in");
+    expect(decodeJwt(body.access_token)).not.toHaveProperty("exp");
 
     const principal = await verifyAccessToken(portalKey, body.access_token, {
       audience: config.systemId,

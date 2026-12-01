@@ -215,9 +215,15 @@ to import these handlers and wire them to its own routes; `portal` and `funderhu
 half: `loadSigningKey` imports a system's private JWK and derives its `kid` from the RFC 7638
 thumbprint (a thumbprint, not a random id, so two isolates booting from the same key publish the
 same JWKS), `mintAccessToken` signs `{ iss, aud, sub, orgs }`, `verifyAccessToken` checks signature,
-audience, expiry and `kid` and returns a `Principal { sub, orgs }`, and `jwks` serves the public
-half. `aud` is what makes a token per-system: one minted by GrantPortal names GrantPortal and is
-refused at FunderHub, which never had the key that signed it.
+audience, `kid` and — when present — expiry, and returns a `Principal { sub, orgs }`, and `jwks`
+serves the public half. `aud` is what makes a token per-system: one minted by GrantPortal names
+GrantPortal and is refused at FunderHub, which never had the key that signed it. **Access tokens do
+not expire.** `mintAccessToken` sets no `exp` unless a caller passes a `ttlSeconds` (the tests do,
+to pin the expiry path), and the OAuth `token` route omits `expires_in`: once a person has linked a
+system they stay linked for the tab, so the demo never lands on Reconnect mid-walk. A token is still
+only as long-lived as the key that signed it — change `SIGNING_KEY_JWK` and every token that system
+issued is refused. The state and code legs of the OAuth flow stay short-lived; it is only the token
+handed back at the end that lives on.
 
 `createSigningKeyCache(onProblem)` memoizes the import against the value it came from, and
 resolves to `undefined` rather than rejecting when there is no usable key — it lives in the library

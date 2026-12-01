@@ -34,9 +34,6 @@ const STATE_TTL_SECONDS = 300;
 /** A code is redeemed immediately. Sixty seconds is generous. */
 const CODE_TTL_SECONDS = 60;
 
-/** Long enough for a demo session, short enough to be worth minting per person. */
-const ACCESS_TOKEN_TTL_SECONDS = 600;
-
 /** What a system needs to tell the OAuth handlers about itself. */
 export interface OAuthConfig {
   /** This system's signing key. Signs the state, the code, and the access token. */
@@ -256,17 +253,21 @@ export async function token(request: Request, config: OAuthConfig): Promise<Resp
     return oauthError("invalid_grant");
   }
 
-  const accessToken = await mintAccessToken(
-    config.key,
-    { iss: config.issuer, aud: config.systemId, sub, orgs },
-    ACCESS_TOKEN_TTL_SECONDS,
-  );
+  // No TTL: once a person has linked this system they stay linked, so the
+  // token carries no `exp` and the response no `expires_in` — RFC 6749 §5.1
+  // only recommends the latter, and a client that reads its absence as
+  // "does not expire" reads it right.
+  const accessToken = await mintAccessToken(config.key, {
+    iss: config.issuer,
+    aud: config.systemId,
+    sub,
+    orgs,
+  });
 
   return new Response(
     JSON.stringify({
       access_token: accessToken,
       token_type: "Bearer",
-      expires_in: ACCESS_TOKEN_TTL_SECONDS,
     }),
     {
       status: 200,

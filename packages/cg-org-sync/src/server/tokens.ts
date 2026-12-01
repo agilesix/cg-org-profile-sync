@@ -18,9 +18,6 @@ import { SignJWT, calculateJwkThumbprint, importJWK, jwtVerify, type JWK } from 
 /** The one algorithm this demo signs and verifies with. */
 const ES256 = "ES256";
 
-/** Five minutes. Long enough to survive a demo click path, short enough to matter. */
-const DEFAULT_TTL_SECONDS = 300;
-
 /**
  * Who a request is, and which organizations they may touch.
  *
@@ -99,32 +96,44 @@ export async function loadSigningKey(jwk: string): Promise<SigningKey> {
   return { kid, privateKey, publicKey, publicJwk };
 }
 
-/** Sign a short-lived access token for this system. */
+/**
+ * Sign an access token for this system.
+ *
+ * No `exp` unless a caller asks for one: once a person has linked a system,
+ * they stay linked, so the demo never lands on a Reconnect button mid-walk.
+ * The token is still bound to this system's key and audience, so it is only
+ * as long-lived as the key that signed it. A `ttlSeconds` is honoured when
+ * given — `exp` computed from one `now` rather than left to a relative string,
+ * so a caller can mint an already-expired token, which is how the suite pins
+ * the expiry path without sleeping through it.
+ */
 export async function mintAccessToken(
   key: SigningKey,
   claims: AccessTokenClaims,
-  ttlSeconds: number = DEFAULT_TTL_SECONDS,
+  ttlSeconds?: number,
 ): Promise<string> {
-  // `exp` computed from one `now` rather than left to a relative string, so a
-  // caller can mint an already-expired token — which is how the suite pins the
-  // expiry path without sleeping through it.
   const now = Math.floor(Date.now() / 1000);
 
-  return await new SignJWT({ orgs: claims.orgs })
+  const jwt = new SignJWT({ orgs: claims.orgs })
     .setProtectedHeader({ alg: ES256, kid: key.kid })
     .setIssuer(claims.iss)
     .setAudience(claims.aud)
     .setSubject(claims.sub)
-    .setIssuedAt(now)
-    .setExpirationTime(now + ttlSeconds)
-    .sign(key.privateKey);
+    .setIssuedAt(now);
+
+  if (ttlSeconds !== undefined) {
+    jwt.setExpirationTime(now + ttlSeconds);
+  }
+
+  return await jwt.sign(key.privateKey);
 }
 
 /**
  * Verify a token against this system's key and audience.
  *
- * Rejects on a bad signature, another system's `aud`, an expired `exp`, a `kid`
- * that is not this key's, or an `orgs` claim that is not a grant. Every one of
+ * Rejects on a bad signature, another system's `aud`, an `exp` in the past (a
+ * token minted with none never expires), a `kid` that is not this key's, or an
+ * `orgs` claim that is not a grant. Every one of
  * those is a 401 to the caller; distinguishing them for the sender would only
  * tell an attacker which part of the forgery to fix.
  */

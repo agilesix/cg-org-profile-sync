@@ -1,4 +1,4 @@
-import { exportJWK, generateKeyPair, SignJWT } from "jose";
+import { decodeJwt, exportJWK, generateKeyPair, SignJWT } from "jose";
 import { describe, expect, it } from "vitest";
 import type { AccessTokenClaims, SigningKey } from "./tokens.js";
 import {
@@ -101,7 +101,23 @@ describe("mintAccessToken / verifyAccessToken", () => {
     await expect(verifyAccessToken(portalKey, token, { audience: "portal" })).rejects.toThrow();
   });
 
-  it("rejects an expired token", async () => {
+  it("carries no exp by default, so a linked system stays linked", async () => {
+    const claims: AccessTokenClaims = {
+      iss: "portal",
+      aud: "portal",
+      sub: "link-widget",
+      orgs: ["org-1"],
+    };
+    const token = await mintAccessToken(portalKey, claims);
+
+    expect(decodeJwt(token)).not.toHaveProperty("exp");
+    await expect(verifyAccessToken(portalKey, token, { audience: "portal" })).resolves.toEqual({
+      sub: "link-widget",
+      orgs: ["org-1"],
+    });
+  });
+
+  it("rejects an expired token when a TTL was asked for", async () => {
     const claims: AccessTokenClaims = {
       iss: "portal",
       aud: "portal",
