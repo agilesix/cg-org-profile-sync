@@ -13,6 +13,7 @@
  */
 
 import type { Address, Organization, OrgSocialLinks } from "@cg-link/org-sync/schemas";
+import { employerTaxId } from "@cg-link/org-sync/utils";
 import type { TemelioAddress, TemelioRecord } from "./records.js";
 
 /** The registry code naming Temelio as the system that assigned an id. */
@@ -346,13 +347,6 @@ function text(value: string | null | undefined): string | undefined {
   const trimmed = value?.trim();
 
   return trimmed ? trimmed : undefined;
-}
-
-/** Nine digits, or nothing. An EIN in any other shape is not one we can match on. */
-function employerTaxId(value: string | null | undefined): string | undefined {
-  const digits = text(value)?.replace(/[^0-9]/g, "");
-
-  return digits?.length === 9 ? digits : undefined;
 }
 
 /** The year out of a `YYYY-MM-DD` founding date. */

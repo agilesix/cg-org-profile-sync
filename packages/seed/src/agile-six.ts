@@ -1,4 +1,5 @@
 import type { Organization } from "@cg-link/org-sync/schemas";
+import { SHARED_CUSTOM_FIELDS } from "@cg-link/org-sync/utils";
 
 /**
  * Seed profiles for Agile Six, one per system, deliberately out of step.
@@ -197,13 +198,10 @@ export const TEMELIO_SEED: Organization = {
 };
 
 /**
- * Fluxx's id for the org.
- *
- * Fluxx has no UUID to give — its own id is `us_ein.<ein>.<suffix>` — and the
- * CommonGrants schema requires one. So this is a fixed template filled with
- * the nine EIN digits, which are valid hex as they stand: reversible without a
- * request, and the same on every isolate. The adapter's mapping derives ids
- * the same way, and has to land on this one.
+ * Fluxx's id for the org, as the adapter's `fluxxOrgId` derives it from the
+ * EIN: a fixed UUID template carrying the nine digits. Written out rather than
+ * imported, since the seed cannot depend on an app; the adapter's mapping test
+ * pins the two together.
  */
 export const FLUXX_ORG_ID = `00000000-0000-4000-8000-000${AGILE_SIX_EIN}`;
 
@@ -249,4 +247,29 @@ export const FLUXX_SEED: Organization = {
   mission: MISSION.toUpperCase(),
   yearFounded: "2015",
   socials: { website: "https://www.agile6.com" },
+
+  // What the register knows that CommonGrants has no field for, under the
+  // keys every adapter shares.
+  customFields: {
+    [SHARED_CUSTOM_FIELDS.taxStatus]: {
+      name: SHARED_CUSTOM_FIELDS.taxStatus,
+      fieldType: "string",
+      value: "501c3",
+    },
+    [SHARED_CUSTOM_FIELDS.classification]: {
+      name: SHARED_CUSTOM_FIELDS.classification,
+      fieldType: "string",
+      value: "W20",
+    },
+    [SHARED_CUSTOM_FIELDS.irsStatus]: {
+      name: SHARED_CUSTOM_FIELDS.irsStatus,
+      fieldType: "string",
+      value: "active_all_sources",
+    },
+    [SHARED_CUSTOM_FIELDS.rulingYear]: {
+      name: SHARED_CUSTOM_FIELDS.rulingYear,
+      fieldType: "string",
+      value: "2016",
+    },
+  },
 };
