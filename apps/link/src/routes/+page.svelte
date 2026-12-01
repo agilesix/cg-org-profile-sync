@@ -1055,8 +1055,7 @@
     <section class="panel" data-testid="panel">
       {#if picks.length === 0}
         <p class="prompt" data-testid="prompt">
-          Click a value to choose it, and again to take it back. Pick as many fields as you like —
-          they travel together.
+          Click a value to choose it.
         </p>
       {:else}
         <ul class="picks" data-testid="selection">
