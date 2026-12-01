@@ -195,3 +195,58 @@ export const TEMELIO_SEED: Organization = {
   yearFounded: "2015",
   socials: { website: "http://www.agile6.com" },
 };
+
+/**
+ * Fluxx's id for the org.
+ *
+ * Fluxx has no UUID to give — its own id is `us_ein.<ein>.<suffix>` — and the
+ * CommonGrants schema requires one. So this is a fixed template filled with
+ * the nine EIN digits, which are valid hex as they stand: reversible without a
+ * request, and the same on every isolate. The adapter's mapping derives ids
+ * the same way, and has to land on this one.
+ */
+export const FLUXX_ORG_ID = `00000000-0000-4000-8000-000${AGILE_SIX_EIN}`;
+
+/**
+ * Fluxx Open Exchange's copy: what the IRS holds, which nobody types in.
+ *
+ * Fluxx republishes public registers, so this is the organization as filed
+ * rather than as maintained — and invented, unlike Temelio's, because the real
+ * Fluxx holds no Agile Six. The adapter's fixture serves it in Fluxx's own
+ * shape, upper-cased where IRS data is.
+ *
+ * - the mission and address arrive upper-cased, so they read as differing from
+ *   every other system even where the words agree
+ * - one street line and no suite, because the register has nowhere to put one
+ * - the `https://www.` form of the website, a fourth spelling
+ * - no email or phone: the register does not carry them
+ */
+export const FLUXX_SEED: Organization = {
+  id: FLUXX_ORG_ID,
+  name: LEGAL_NAME,
+  identifiers: {
+    systemId: {
+      registry: { code: "org:fluxx:system" },
+      id: FLUXX_ORG_ID,
+    },
+    "org:us:ein": {
+      registry: {
+        code: "org:us:ein",
+        url: "https://commongrants.org/registries/org-us-ein",
+      },
+      id: AGILE_SIX_EIN,
+    },
+  },
+  addresses: {
+    primary: {
+      street1: "600 B STREET",
+      city: "SAN DIEGO",
+      stateOrProvince: "CA",
+      country: "US",
+      postalCode: "92101",
+    },
+  },
+  mission: MISSION.toUpperCase(),
+  yearFounded: "2015",
+  socials: { website: "https://www.agile6.com" },
+};
