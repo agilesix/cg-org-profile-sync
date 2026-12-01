@@ -40,7 +40,13 @@
   </p>
 
   <h2>Serving</h2>
-  {#if data.problem}
+  {#if data.mode === "live"}
+    <p class="note" data-testid="live-note">
+      {data.count}
+      {data.count === 1 ? "organization" : "organizations"} from Fluxx's public register. Not listed here,
+      so loading this page spends none of the adapter's Fluxx rate limit.
+    </p>
+  {:else if data.problem}
     <p class="note" data-testid="problem">{data.problem}</p>
   {:else if data.orgs.length === 0}
     <p class="note" data-testid="no-orgs">

@@ -147,13 +147,29 @@ export class FluxxHttpApi implements FluxxApi {
 
   /** Turn a refusal into an error worth reading, naming a rate limit as one. */
   async #refusal(response: Response): Promise<FluxxApiError> {
+    if (response.status === 429) {
+      return new FluxxApiError(rateLimited(response.headers.get("retry-after")), { status: 429 });
+    }
+
     const parsed = FluxxErrorSchema.safeParse(await this.#body(response));
     const message =
-      response.status === 429
-        ? "Fluxx is rate limiting this adapter; try again shortly."
-        : ((parsed.success ? parsed.data.message : undefined) ??
-          `Fluxx answered ${response.status}.`);
+      (parsed.success ? parsed.data.message : undefined) ?? `Fluxx answered ${response.status}.`;
 
     return new FluxxApiError(message, { status: response.status });
   }
+}
+
+/**
+ * The sentence for a rate limit, with the wait when Fluxx gives one.
+ *
+ * The limit is per client address, and every person using the widget reaches
+ * Fluxx through this one adapter, so they share it — which is why the wait is
+ * worth saying rather than leaving someone to retry blind.
+ */
+function rateLimited(retryAfter: string | null): string {
+  const seconds = Number(retryAfter);
+
+  return Number.isInteger(seconds) && seconds > 0
+    ? `Fluxx is rate limiting this adapter; try again in ${seconds} seconds.`
+    : "Fluxx is rate limiting this adapter; try again shortly.";
 }

@@ -9,14 +9,23 @@ import type { PageServerLoad } from "./$types.js";
  * and a presenter checking before a demo needs to see whether this is the real
  * register or the stand-in.
  *
- * Unlike the Temelio adapter's page, live mode lists profiles too: they are
- * public register data, so there is nothing to keep off an unauthenticated
- * page. A Fluxx that is down or rate limiting is said so rather than shown as
- * an empty list, for the same reason the store refuses to.
+ * In fixture mode the profiles are listed in full, re-read on every load.
+ *
+ * In live mode the page says how many organizations this adapter serves and
+ * asks Fluxx nothing. Not to hide anything — it is public register data — but
+ * because Fluxx allows 60 requests a minute per client address and every
+ * person using the widget shares this adapter's. An unauthenticated page that
+ * spent one request per EIN on every load would be the easiest way to run the
+ * widget out of them.
  */
 export const load: PageServerLoad = async () => {
   const mode = fluxxMode();
 
+  if (mode === "live") {
+    return { mode, count: servedOrgIds().length, problem: undefined, orgs: [] };
+  }
+
+  // The fake cannot be down; the catch is for a store that throws anyway.
   try {
     const profiles = await servedProfiles();
 

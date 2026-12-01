@@ -217,6 +217,18 @@ describe("read", () => {
     }
   });
 
+  it("says how long to wait when a 429 carries Retry-After", async () => {
+    const { fetch } = stubFetch(
+      new Response(JSON.stringify({ status: 429, message: "Too many requests" }), {
+        status: 429,
+        headers: { "content-type": "application/json", "retry-after": "34" },
+      }),
+    );
+    const api = new FluxxHttpApi({ origin: ORIGIN, fetch });
+
+    await expect(api.read(EIN)).rejects.toThrow(/34 seconds/);
+  });
+
   const serverErrors = [
     ["500", 500],
     ["503", 503],
