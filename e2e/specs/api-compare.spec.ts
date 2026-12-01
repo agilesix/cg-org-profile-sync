@@ -32,11 +32,7 @@ async function linkWithFluxx(request: APIRequestContext): Promise<LinkApi> {
 test("every configured source answers with its own id for the org", async ({ api }) => {
   const result = await api.compare();
 
-  // Asserted as present rather than as the whole list: which systems the
-  // registry names is `sources.ts`'s business, and this spec is about what the
-  // ones it signed in to answered.
-  const ids = result.sources.map((source) => source.id);
-  expect(ids).toEqual(expect.arrayContaining(["portal", "temelio", "fluxx"]));
+  expect(result.sources.map((source) => source.id)).toEqual(["portal", "temelio", "fluxx"]);
 
   // Fluxx is configured, and this client never signed in to it — so it reads
   // as not connected, without a request, and the rest of the fan-out goes on.

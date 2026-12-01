@@ -1,20 +1,17 @@
 import { DEMO_USERS, PORTAL_SEEDS, TEMELIO_SEEDS, type DemoRole } from "@cg-link/seed";
 
 /**
- * Where the three demo apps live, and what the suite looks the org up by.
+ * Where the demo apps live, and what the suite looks the org up by.
  *
  * One module so a port lives in exactly two places — an app's `vite.config.ts`
  * and here — rather than being sprinkled through the config and every spec.
  * These are the same origins `apps/link/src/lib/server/sources.ts` registers,
- * because Link's fan-out and this suite have to be talking to the same pair of
+ * because Link's fan-out and this suite have to be talking to the same
  * systems for any of it to mean anything.
  */
 
 /** GrantPortal: the system holding the current copy of the profile. */
 export const PORTAL_ORIGIN = "http://localhost:5173";
-
-/** FunderHub: the partial-coverage system, a suite number behind. */
-export const FUNDERHUB_ORIGIN = "http://localhost:5174";
 
 /** Temelio: a vendor behind a CommonGrants adapter, running on its in-memory stand-in. */
 export const TEMELIO_ORIGIN = "http://localhost:5175";
@@ -32,7 +29,6 @@ export const LINK_ORIGIN = "http://localhost:5176";
  */
 export const SYSTEM_ORIGINS: Readonly<Record<string, string>> = {
   portal: PORTAL_ORIGIN,
-  funderhub: FUNDERHUB_ORIGIN,
 
   // The adapter resets its in-memory stand-in for Temelio. In sandbox mode it
   // refuses instead, with a sentence naming the mode — so a suite pointed at
@@ -59,7 +55,7 @@ import { EIN_REGISTRY } from "@cg-link/org-sync/utils";
  * The two people the demo signs in as, taken from the seed rather than spelled
  * again here.
  *
- * The portals resolve the same list, so the suite and the systems it drives
+ * The systems resolve the same list, so the suite and the systems it drives
  * agree on who these people are by construction. A deployment that overrode
  * the addresses through `DEMO_ADMIN_EMAIL` / `DEMO_PORTAL_ONLY_EMAIL` would
  * break that agreement — which is one more reason the suite refuses to run

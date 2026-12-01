@@ -124,40 +124,6 @@ importers:
         specifier: 'catalog:'
         version: 4.129.0
 
-  apps/funderhub:
-    dependencies:
-      '@cg-link/org-sync':
-        specifier: workspace:*
-        version: link:../../packages/cg-org-sync
-      '@cg-link/seed':
-        specifier: workspace:*
-        version: link:../../packages/seed
-    devDependencies:
-      '@sveltejs/adapter-cloudflare':
-        specifier: 'catalog:'
-        version: 7.2.9(@sveltejs/kit@2.70.3(@sveltejs/vite-plugin-svelte@7.3.0(svelte@5.57.0(@typescript-eslint/types@8.69.0))(vite@8.2.2(@types/node@22.20.2)(esbuild@0.28.1)))(svelte@5.57.0(@typescript-eslint/types@8.69.0))(typescript@6.0.3)(vite@8.2.2(@types/node@22.20.2)(esbuild@0.28.1)))(wrangler@4.129.0)
-      '@sveltejs/kit':
-        specifier: 'catalog:'
-        version: 2.70.3(@sveltejs/vite-plugin-svelte@7.3.0(svelte@5.57.0(@typescript-eslint/types@8.69.0))(vite@8.2.2(@types/node@22.20.2)(esbuild@0.28.1)))(svelte@5.57.0(@typescript-eslint/types@8.69.0))(typescript@6.0.3)(vite@8.2.2(@types/node@22.20.2)(esbuild@0.28.1))
-      '@sveltejs/vite-plugin-svelte':
-        specifier: 'catalog:'
-        version: 7.3.0(svelte@5.57.0(@typescript-eslint/types@8.69.0))(vite@8.2.2(@types/node@22.20.2)(esbuild@0.28.1))
-      svelte:
-        specifier: 'catalog:'
-        version: 5.57.0(@typescript-eslint/types@8.69.0)
-      svelte-check:
-        specifier: 'catalog:'
-        version: 4.7.6(picomatch@4.0.7)(svelte@5.57.0(@typescript-eslint/types@8.69.0))(typescript@6.0.3)
-      typescript:
-        specifier: 'catalog:'
-        version: 6.0.3
-      vite:
-        specifier: 'catalog:'
-        version: 8.2.2(@types/node@22.20.2)(esbuild@0.28.1)
-      wrangler:
-        specifier: 'catalog:'
-        version: 4.129.0
-
   apps/link:
     dependencies:
       '@cg-link/org-sync':

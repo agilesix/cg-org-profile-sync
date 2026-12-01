@@ -1,12 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { PORTAL_ORG_ID } from "./agile-six.js";
 import { DEMO_USERS, demoUsers, grantsFor, roleFor } from "./demo-users.js";
-import { FUNDERHUB_SEEDS, PORTAL_SEEDS } from "./other-orgs.js";
+import { PORTAL_SEEDS } from "./other-orgs.js";
 
 const PORTAL_ORG_IDS = PORTAL_SEEDS.map((seed) => seed.id);
-const FUNDERHUB_ORG_IDS = FUNDERHUB_SEEDS.map((seed) => seed.id);
-
-const SEEDED_ORG_IDS = [...PORTAL_ORG_IDS, ...FUNDERHUB_ORG_IDS];
 
 describe("DEMO_USERS", () => {
   it("holds exactly two people, with distinct emails", () => {
@@ -20,38 +17,32 @@ describe("DEMO_USERS", () => {
     expect(new Set(admin?.grants.portal)).toEqual(new Set(PORTAL_SEEDS.map((seed) => seed.id)));
   });
 
-  it("grants the admin every seeded org on funderhub", () => {
-    const admin = DEMO_USERS.find((user) => user.email === "admin@example.org");
-
-    expect(new Set(admin?.grants.funderhub)).toEqual(
-      new Set(FUNDERHUB_SEEDS.map((seed) => seed.id)),
-    );
-  });
-
   it("grants the portal-only user only the portal org on portal", () => {
     const portalOnly = DEMO_USERS.find((user) => user.email === "portal-only@example.org");
 
     expect(portalOnly?.grants.portal).toEqual([PORTAL_ORG_ID]);
   });
 
-  it("grants the portal-only user nothing on funderhub", () => {
-    const portalOnly = DEMO_USERS.find((user) => user.email === "portal-only@example.org");
-
-    expect(portalOnly?.grants.funderhub).toEqual([]);
+  it("grants each user nothing beyond GrantPortal", () => {
+    // The adapters decide their own grants by `roleFor`, so a grant written
+    // here under any other system id would be one nothing reads.
+    for (const user of DEMO_USERS) {
+      expect(Object.keys(user.grants)).toEqual(["portal"]);
+    }
   });
 
   it("every org id named in any user's grants is one of the seeded org ids", () => {
     const grantedOrgIds = DEMO_USERS.flatMap((user) => Object.values(user.grants).flat());
 
     for (const orgId of grantedOrgIds) {
-      expect(SEEDED_ORG_IDS).toContain(orgId);
+      expect(PORTAL_ORG_IDS).toContain(orgId);
     }
   });
 });
 
 describe("grantsFor", () => {
-  it("gives the portal-only user nothing on funderhub, even though they exist elsewhere", () => {
-    expect(grantsFor("funderhub", "portal-only@example.org")).toEqual([]);
+  it("gives the portal-only user nothing on temelio, even though they exist elsewhere", () => {
+    expect(grantsFor("temelio", "portal-only@example.org")).toEqual([]);
   });
 
   it("returns nothing for an email nobody in DEMO_USERS has", () => {
@@ -76,8 +67,7 @@ describe("demoUsers", () => {
     const [admin] = demoUsers({ admin: "someone-else@example.net" });
 
     expect(admin?.email).toBe("someone-else@example.net");
-    expect(admin?.grants.portal).toEqual(PORTAL_ORG_IDS);
-    expect(admin?.grants.funderhub).toEqual(FUNDERHUB_ORG_IDS);
+    expect(admin?.grants).toEqual({ portal: PORTAL_ORG_IDS });
   });
 
   it("overriding one role leaves the other role's placeholder alone", () => {

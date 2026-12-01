@@ -37,7 +37,7 @@
    * Two letters standing in for a logo.
    *
    * Capitals first, because these names are mostly compounds — GrantPortal,
-   * FunderHub, SimplerGrants — and "GP" reads as a mark where "GR" reads as a
+   * SimplerGrants — and "GP" reads as a mark where "GR" reads as a
    * typo. A single-word name falls back to its first two letters.
    */
   function monogram(label: string): string {

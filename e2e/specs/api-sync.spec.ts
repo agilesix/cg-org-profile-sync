@@ -178,6 +178,58 @@ test("two fields travel to one target in a single patch, and both land", async (
   expect(valueHeldBy(rowFor(after, "socials.website"), "temelio")).toEqual(website);
 });
 
+test("the three fields #1190-T6 added reach the vendor in one patch", async ({ api }) => {
+  // GrantPortal and Temelio agree on all three in the seed, so new values are
+  // sent rather than GrantPortal's own: a push of something Temelio already
+  // holds would pass whether or not the adapter's mapping carried it.
+  const changes = [
+    { path: "mission", value: "A mission typed for this spec." },
+    { path: "emails.primary", value: "spec@agile6.com" },
+    { path: "phones.primary.number", value: "619-555-0199" },
+  ];
+
+  const sync = await api.sync({ changes, targets: ["temelio"] });
+  const temelio = resultFor(sync, "temelio");
+
+  expect(temelio.ok, temelio.message).toBe(true);
+  expect(temelio.applied, temelio.message).toBe(true);
+  expect(temelio.notStored).toEqual([]);
+
+  // Read back through the adapter, which re-maps the vendor's record: a field
+  // `toMetadataPatch` dropped on the way in would come back as the seed.
+  const after = await api.compare();
+
+  for (const { path, value } of changes) {
+    expect(valueHeldBy(rowFor(after, path), "temelio")).toBe(value);
+  }
+});
+
+test("a push fills a field the target holds nothing for", async ({ api }) => {
+  // Cleared first, since every writable seed holds a mission. `null` is how
+  // RFC 7396 spells "remove this", so this is the same request a person makes
+  // when they want a field gone.
+  const cleared = resultFor(
+    await api.sync({ changes: [{ path: "mission", value: null }], targets: ["temelio"] }),
+    "temelio",
+  );
+  expect(cleared.ok, cleared.message).toBe(true);
+
+  // A gap, not a disagreement: Temelio drops out of the row rather than being
+  // counted as a second opinion.
+  const gap = rowFor(await api.compare(), "mission");
+  expect(gap.values).not.toHaveProperty("temelio");
+  expect(gap.status).toBe("agree");
+
+  const mission = valueHeldBy(gap, "portal");
+  const filled = resultFor(
+    await api.sync({ changes: [{ path: "mission", value: mission }], targets: ["temelio"] }),
+    "temelio",
+  );
+  expect(filled.applied, filled.message).toBe(true);
+
+  expect(valueHeldBy(rowFor(await api.compare(), "mission"), "temelio")).toBe(mission);
+});
+
 test("a target that cannot store one of two picks still keeps the other", async ({ api }) => {
   const before = await api.compare();
   const address = valueHeldBy(rowFor(before, "addresses.primary"), "portal");

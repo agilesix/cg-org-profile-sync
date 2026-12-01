@@ -17,17 +17,16 @@ import { SHARED_CUSTOM_FIELDS } from "@cg-link/org-sync/utils";
  * benefit corporation without inventing a taxonomy entry.
  */
 
-/** The EIN both systems carry, and the key the widget matches the org on. */
+/** The EIN every system carries, and the key the widget matches the org on. */
 export const AGILE_SIX_EIN = "123456789";
 
 export const PORTAL_ORG_ID = "018f2e77-1a2b-7c3d-8e4f-000000000001";
-export const FUNDERHUB_ORG_ID = "018f2e77-1a2b-7c3d-8e4f-000000000002";
 
 /**
  * Temelio's id for the org — a real one, not an invented one.
  *
- * The other two ids are made up because the systems that hold them are ours.
- * This record exists in Temelio's own database, created through their API, and
+ * GrantPortal's id is made up because the system that holds it is ours. This
+ * record exists in Temelio's own database, created through their API, and
  * the adapter reads it there in sandbox mode. Inventing an id here would give
  * the fixture and the sandbox two different answers to "which record is this",
  * and the whole point of the fixture is to stand in for the sandbox exactly.
@@ -93,68 +92,14 @@ export const PORTAL_SEED: Organization = {
 };
 
 /**
- * FunderHub's copy: the same organization, remembered less well.
+ * Temelio's copy: the same organization, remembered less well.
  *
- * Four disagreements to find, each standing for a way these copies drift apart
- * in practice:
+ * Drifted its own way, each difference standing for a way these copies come
+ * apart in practice — someone has to choose which copy is right, and the grid
+ * is where they see that there is a choice:
  *
  * - the address is a suite behind, because nobody told the funder about a move
- * - the email points at a mailbox that no longer routes anywhere
- * - the mission was never filled in
- * - the socials and founding year are absent because FunderHub does not model
- *   them at all, which is why a sync has to patch rather than replace
- */
-export const FUNDERHUB_SEED: Organization = {
-  id: FUNDERHUB_ORG_ID,
-  name: LEGAL_NAME,
-  identifiers: {
-    systemId: {
-      registry: { code: "org:funderhub:system" },
-      id: FUNDERHUB_ORG_ID,
-    },
-    "org:us:ein": {
-      registry: {
-        code: "org:us:ein",
-        url: "https://commongrants.org/registries/org-us-ein",
-      },
-      id: AGILE_SIX_EIN,
-    },
-  },
-  addresses: {
-    primary: {
-      street1: "600 B Street",
-      street2: "Suite 210",
-      city: "San Diego",
-      stateOrProvince: "CA",
-      country: "US",
-      postalCode: "92101",
-    },
-  },
-  phones: {
-    primary: { countryCode: "+1", number: "619-555-0142", isMobile: false },
-  },
-  emails: { primary: "grants@agile6.com" },
-};
-
-/**
- * Fields FunderHub declines to store.
- *
- * A patch that sets one of these is not an error; the widget drops it from the
- * outgoing body and reports it as skipped, so the person can see that the value
- * went to the systems that can hold it and no further.
- */
-export const FUNDERHUB_UNWRITABLE_FIELDS = ["socials", "yearFounded", "orgType"] as const;
-
-/**
- * Temelio's copy: a third opinion, so the grid has more than two columns.
- *
- * Drifted its own way rather than agreeing with either of the others, because
- * three systems that split two-to-one on a field is the picture the demo is
- * about — someone has to choose which copy is right, and a tie makes that
- * choice look automatic.
- *
- * - the website is the old `http://www.` form, so all three systems differ
- * - the suite number sides with FunderHub, so GrantPortal is the odd one out
+ * - the website is the old `http://www.` form
  * - no LinkedIn, because Temelio's record has nowhere to put the GitHub link
  *   either and a profile that is merely *less complete* is the common case
  *

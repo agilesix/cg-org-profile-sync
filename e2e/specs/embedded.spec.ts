@@ -21,7 +21,7 @@ import {
   TEMELIO_ORG_ID,
   TEMELIO_SEED,
 } from "@cg-link/seed";
-import { ADMIN_EMAIL, LINK_ORIGIN, PORTAL_ORIGIN, SYSTEM_ORIGINS } from "../env.js";
+import { ADMIN_EMAIL, LINK_ORIGIN, PORTAL_ORIGIN } from "../env.js";
 import { connectInFrame, expect, openWidget, rowFor, test, valueHeldBy } from "../fixtures.js";
 
 /** The suite number typed on a portal's own page, before Link is opened. */
@@ -85,23 +85,15 @@ test("Link is framed by a host on the allow-list and refused by one outside it",
   page,
   request,
 }) => {
-  // The policy itself. A spec that only drove the allowed case would pass just
-  // as well against a Link that let anyone frame it, so every source the
-  // directive names has to be one of the demo's own systems — no wildcard, no
-  // stranger — and GrantPortal, the host this suite frames from, has to be
-  // among them. Held to that set rather than to one exact string because the
-  // list is Link's `.env`, which names whichever hosts that checkout runs.
+  // The policy itself, exactly. A spec that only drove the allowed case would
+  // pass just as well against a Link that let anyone frame it, and GrantPortal
+  // — the one system with a page that opens the widget — is the only origin
+  // that may.
   const response = await request.get(`${LINK_ORIGIN}/`);
-  const [directive, ...sources] = (response.headers()["content-security-policy"] ?? "").split(" ");
-  const allowed = new Set(["'self'", ...Object.values(SYSTEM_ORIGINS)]);
 
-  expect(directive).toBe("frame-ancestors");
-  expect(sources).toContain("'self'");
-  expect(sources).toContain(PORTAL_ORIGIN);
-
-  for (const source of sources) {
-    expect(allowed, `frame-ancestors names ${source}`).toContain(source);
-  }
+  expect(response.headers()["content-security-policy"]).toBe(
+    `frame-ancestors 'self' ${PORTAL_ORIGIN}`,
+  );
 
   /**
    * Load one host page and put Link in an iframe on it.

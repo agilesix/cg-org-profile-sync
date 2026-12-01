@@ -30,30 +30,6 @@ export const SOURCES: readonly SourceConfig[] = [
     capabilities: { read: true, write: true },
   },
   {
-    id: "funderhub",
-    label: "FunderHub",
-    website: "funderhub.example.org",
-    baseUrl: "http://localhost:5174",
-    authorizeUrl: "http://localhost:5174/oauth/authorize",
-    tokenUrl: "http://localhost:5174/token",
-    capabilities: { read: true, write: true },
-
-    // What FunderHub will not store, written out here by hand.
-    //
-    // This is Link-level knowledge and a straight duplicate of the list
-    // FunderHub itself enforces — smoke and mirrors, honestly. The protocol
-    // does not define a way for a system to publish what it can store in
-    // v0.4.0, so the alternatives are to duplicate it or to let someone click
-    // Sync and be told afterwards that the field went nowhere.
-    //
-    // The duplication is safe because the server's rule remains the
-    // authoritative one: a field named here is never sent, and a field this
-    // list gets wrong can only ever over-block. Anything it misses is still
-    // dropped by FunderHub and named in the sentence it returns.
-    unwritableFields: ["socials", "yearFounded", "orgType"],
-  },
-
-  {
     // Not a CommonGrants-native system at all: an adapter in front of a vendor
     // who has never heard of the protocol, which is the whole reason it is
     // here. From this registry's point of view that is invisible — same
@@ -72,11 +48,17 @@ export const SOURCES: readonly SourceConfig[] = [
     // it.
     capabilities: { read: true, write: true },
 
-    // The two the adapter declines, for the same reason FunderHub's are here:
-    // a funder cannot rename a grantee through the vendor's API, and the
-    // vendor has no field that maps to `orgType`. Kept in step with
-    // `apps/temelio-adapter/src/lib/server/store.ts` by hand, and safe the
-    // same way — the adapter still says so itself if this list is wrong.
+    // What the adapter declines, written out here by hand: a funder cannot
+    // rename a grantee through the vendor's API, and the vendor has no field
+    // that maps to `orgType`.
+    //
+    // A straight duplicate of `apps/temelio-adapter/src/lib/server/store.ts`.
+    // The protocol does not define a way for a system to publish what it can
+    // store in v0.4.0, so the alternatives are to duplicate it or to let
+    // someone click Sync and be told afterwards that the field went nowhere.
+    // It is safe because the adapter's rule remains the authoritative one: a
+    // field this list gets wrong only changes the warning shown before Sync,
+    // and the adapter still drops and names anything it will not store.
     unwritableFields: ["name", "orgType"],
   },
 

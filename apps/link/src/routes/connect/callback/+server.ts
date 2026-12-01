@@ -7,7 +7,7 @@ import type { RequestHandler } from "./$types.js";
  * `GET /connect/callback` — where a system sends its authorization code.
  *
  * The code is exchanged here, server to server, rather than in the browser:
- * the portals put no CORS headers on `/token`, and the verifier lives in an
+ * the systems put no CORS headers on `/token`, and the verifier lives in an
  * `HttpOnly` cookie the page cannot read anyway.
  *
  * Two exits, because Link runs two ways. Embedded (#1189-T2) the flow happens

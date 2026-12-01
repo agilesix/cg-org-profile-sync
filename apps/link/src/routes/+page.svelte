@@ -331,7 +331,7 @@
    *
    * The comparison is null until something is connected, and a source that is
    * down is still a source with a name — falling back to an id in either case
-   * would put `funderhub` on screen where FunderHub belongs.
+   * would put `temelio` on screen where Temelio belongs.
    */
   const labels = $derived(
     Object.fromEntries(data.sources.map((source) => [source.id, source.label])),

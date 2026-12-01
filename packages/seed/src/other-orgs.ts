@@ -1,8 +1,8 @@
 import type { Organization } from "@cg-link/org-sync/schemas";
-import { FUNDERHUB_SEED, PORTAL_SEED, TEMELIO_SEED } from "./agile-six.js";
+import { PORTAL_SEED, TEMELIO_SEED } from "./agile-six.js";
 
 /**
- * The other organizations each system holds, so the picker has a choice in it.
+ * The other organizations GrantPortal holds, so the picker has a choice in it.
  *
  * Wholly invented — the names, the EINs, the addresses and the email addresses
  * belong to nobody. They exist for one beat of the demo: after signing in, a
@@ -10,44 +10,38 @@ import { FUNDERHUB_SEED, PORTAL_SEED, TEMELIO_SEED } from "./agile-six.js";
  * list of one proves nothing about a chooser. They are also what the second
  * connect greys out, since a person links one organization at a time.
  *
- * Deliberately undramatic. Agile Six is the org the demo is *about* — the
- * drifted copies, the disagreeing address, the field FunderHub declines. These
- * two agree with themselves across both systems, so they can never be mistaken
- * for a second story the grid is trying to tell.
+ * GrantPortal only. Temelio holds Agile Six and nothing else, so linking one of
+ * these and then connecting Temelio is what makes "Temelio holds no
+ * organization with that EIN" reachable — a second system being partial about
+ * whole records, not only about fields. Two independent systems do not hold the
+ * same set of organizations, and the widget has to show that as an answer
+ * rather than a failure.
  *
- * Neither carries `socials`. FunderHub does not model them at all, and giving
- * GrantPortal a website for an invented nonprofit would put a URL nobody owns
- * on screen.
+ * Deliberately undramatic. Agile Six is the org the demo is *about* — the
+ * drifted copies, the disagreeing address. These two have no second copy to
+ * disagree with, so they can never be mistaken for a second story the grid is
+ * trying to tell.
+ *
+ * Neither carries `socials`: giving GrantPortal a website for an invented
+ * nonprofit would put a URL nobody owns on screen.
  */
 
-/** What both systems' copies of one organization are built from. */
-interface SharedOrg {
-  /** The EIN both systems publish for it, and the key they are matched by. */
+/** What GrantPortal's copy of one invented organization is built from. */
+interface OtherOrg {
+  /** The EIN GrantPortal publishes for it, and the key it is matched by. */
   ein: string;
 
   name: string;
 
-  /** Identical on both systems, so this org never reads as drift. */
   address: NonNullable<Organization["addresses"]>["primary"];
 
   email: string;
 
   /** The id GrantPortal assigned it. */
   portalId: string;
-
-  /**
-   * The id FunderHub assigned it, or `null` when FunderHub has never heard of
-   * it.
-   *
-   * Two independent systems do not hold the same set of organizations, and
-   * pretending they do would hide a state the widget has to handle: signing in
-   * to a second system that has no record of the organization you linked. That
-   * is a real answer, not a failure, and the demo should be able to show it.
-   */
-  funderhubId: string | null;
 }
 
-const SHARED_ORGS: readonly SharedOrg[] = [
+const OTHER_ORGS: readonly OtherOrg[] = [
   {
     ein: "112233445",
     name: "Rivermark Youth Coalition",
@@ -61,7 +55,6 @@ const SHARED_ORGS: readonly SharedOrg[] = [
     },
     email: "contact@rivermarkyouth.org",
     portalId: "018f2e77-1a2b-7c3d-8e4f-000000000003",
-    funderhubId: "018f2e77-1a2b-7c3d-8e4f-000000000004",
   },
   {
     ein: "556677889",
@@ -75,55 +68,34 @@ const SHARED_ORGS: readonly SharedOrg[] = [
     },
     email: "hello@tallgrassliteracy.org",
     portalId: "018f2e77-1a2b-7c3d-8e4f-000000000005",
-
-    // GrantPortal only. This is the organization that makes "FunderHub holds
-    // no organization with that EIN" reachable — the partial-coverage system
-    // being partial about whole records, not only about fields.
-    funderhubId: null,
   },
 ];
 
-/**
- * One system's copy of a shared organization.
- *
- * Derived rather than written out twice. Four hand-maintained literals would
- * be four chances for two copies of the same org to drift apart in a way the
- * grid would then report as a disagreement — which is the one thing these orgs
- * exist not to do. Only the record id and the system-assigned identifier
- * differ between the copies, which is exactly what differs between two real
- * systems holding the same organization.
- */
-function copyFor(shared: SharedOrg, orgId: string, systemRegistry: string): Organization {
+/** GrantPortal's record for one invented organization, under its own id. */
+function portalCopyOf(org: OtherOrg): Organization {
   return {
-    id: orgId,
-    name: shared.name,
+    id: org.portalId,
+    name: org.name,
     identifiers: {
       systemId: {
-        registry: { code: systemRegistry },
-        id: orgId,
+        registry: { code: "org:grants.gov:system" },
+        id: org.portalId,
       },
       "org:us:ein": {
         registry: {
           code: "org:us:ein",
           url: "https://commongrants.org/registries/org-us-ein",
         },
-        id: shared.ein,
+        id: org.ein,
       },
     },
-    addresses: { primary: shared.address },
-    emails: { primary: shared.email },
+    addresses: { primary: org.address },
+    emails: { primary: org.email },
   };
 }
 
 /** GrantPortal's copies of the two other organizations. */
-export const PORTAL_OTHER_SEEDS: readonly Organization[] = SHARED_ORGS.map((shared) =>
-  copyFor(shared, shared.portalId, "org:grants.gov:system"),
-);
-
-/** FunderHub's copies of the ones it holds, which is not all of them. */
-export const FUNDERHUB_OTHER_SEEDS: readonly Organization[] = SHARED_ORGS.flatMap((shared) =>
-  shared.funderhubId === null ? [] : [copyFor(shared, shared.funderhubId, "org:funderhub:system")],
-);
+export const PORTAL_OTHER_SEEDS: readonly Organization[] = OTHER_ORGS.map(portalCopyOf);
 
 /**
  * Everything GrantPortal holds, Agile Six first.
@@ -135,17 +107,9 @@ export const FUNDERHUB_OTHER_SEEDS: readonly Organization[] = SHARED_ORGS.flatMa
 export const PORTAL_SEEDS: readonly Organization[] = [PORTAL_SEED, ...PORTAL_OTHER_SEEDS];
 
 /**
- * Everything FunderHub holds, Agile Six first, for the same reason.
- *
- * Shorter than GrantPortal's list on purpose: one organization exists on
- * GrantPortal and nowhere else.
- */
-export const FUNDERHUB_SEEDS: readonly Organization[] = [FUNDERHUB_SEED, ...FUNDERHUB_OTHER_SEEDS];
-
-/**
  * Everything Temelio holds: Agile Six and nothing else.
  *
- * A list of one, and deliberately not padded out to match the other two. The
+ * A list of one, and deliberately not padded out to match GrantPortal's. The
  * adapter's universe is whatever `TEMELIO_ORG_ALLOWLIST` names, so in sandbox
  * mode this constant does not decide anything — it is the fixture's seed, and
  * the fixture stands in for a shared external system we are guests on. Adding

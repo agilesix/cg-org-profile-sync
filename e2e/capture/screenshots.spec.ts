@@ -12,7 +12,7 @@
 import type { FrameLocator, Page } from "@playwright/test";
 import { ADMIN_EMAIL, PORTAL_ORIGIN, TEMELIO_ORIGIN } from "../env.js";
 import { connect, connectInFrame, expect, openWidget, test } from "../fixtures.js";
-import { FUNDERHUB_ORG_ID, PORTAL_ORG_ID, TEMELIO_ORG_ID } from "@cg-link/seed";
+import { FLUXX_ORG_ID, PORTAL_ORG_ID, PORTAL_SEED, TEMELIO_ORG_ID } from "@cg-link/seed";
 
 const SHOTS = "../docs/screenshots";
 
@@ -44,17 +44,17 @@ test("capture the picker, the grid, a sync, and the adapter's own page", async (
   // The organization step, taken on the second system: this is where the lock
   // to the already-linked organization is visible.
   await page.getByTestId("link-system").click();
-  await page.getByTestId("pick-system-funderhub").click();
+  await page.getByTestId("pick-system-temelio").click();
   const popup = page.waitForEvent("popup");
   await page.getByTestId("continue-with-google").click();
   const signIn = await popup;
   await signIn.getByLabel("Email").fill(ADMIN_EMAIL);
   await signIn.getByRole("button", { name: "Submit" }).click();
-  await expect(page.getByTestId(`org-${FUNDERHUB_ORG_ID}`)).toBeVisible();
+  await expect(page.getByTestId(`org-${TEMELIO_ORG_ID}`)).toBeVisible();
   await page.screenshot({ path: `${SHOTS}/2-organization.png` });
 
   await page.getByTestId("confirm-org").click();
-  await connect(page, "temelio", ADMIN_EMAIL, TEMELIO_ORG_ID);
+  await expect(page.getByTestId("connected-temelio")).toBeVisible();
 
   await expect(page.getByTestId("grid")).toBeVisible();
   await expect(page.getByTestId("row-addresses.primary")).toHaveAttribute("data-status", "differs");
@@ -70,11 +70,21 @@ test("capture the picker, the grid, a sync, and the adapter's own page", async (
   // The field a system cannot store: warned about before it is sent, then
   // reported as not stored after. The shot is the second half, because that is
   // the part only this widget does — the warning is a nicety, the verdict read
-  // back out of the target's own snapshot is the claim.
-  await page.getByTestId("pick-socials.website-portal").click();
-  await expect(page.getByTestId("blocked-funderhub")).toBeVisible();
+  // back out of the target's own snapshot is the claim. Temelio will not take
+  // a rename, and every seed agrees on the name, so it is renamed on
+  // GrantPortal's own page first; the tab's tokens survive the round trip.
+  await page.goto(`${PORTAL_ORIGIN}/orgs/${PORTAL_ORG_ID}`);
+  await expect(page.getByTestId("profile")).toHaveAttribute("data-ready", "true");
+  await page.getByTestId("input-name").fill(`${PORTAL_SEED.name} (renamed)`);
+  await page.getByTestId("save").click();
+  await expect(page.getByTestId("save-message")).toContainText("Change applied");
+  await openWidget(page);
+  await expect(page.getByTestId("connected-temelio")).toBeVisible();
+
+  await page.getByTestId("pick-name-portal").click();
+  await expect(page.getByTestId("blocked-temelio")).toBeVisible();
   await page.getByTestId("sync").click();
-  await expect(page.getByTestId("not-stored-funderhub")).toBeVisible();
+  await expect(page.getByTestId("not-stored-temelio")).toBeVisible();
   await page.screenshot({ path: `${SHOTS}/5-blocked.png`, ...WHOLE_PAGE });
 
   // And the far side of the push, on the adapter's own page.
@@ -95,15 +105,15 @@ test("capture the profile page, the overlay, and a pull", async ({ page }) => {
   const widget = await openLinkOver(page);
 
   await connectInFrame(page, widget, "portal", ADMIN_EMAIL, PORTAL_ORG_ID);
-  await connectInFrame(page, widget, "funderhub", ADMIN_EMAIL, FUNDERHUB_ORG_ID);
   await connectInFrame(page, widget, "temelio", ADMIN_EMAIL, TEMELIO_ORG_ID);
+  await connectInFrame(page, widget, "fluxx", ADMIN_EMAIL, FLUXX_ORG_ID);
 
   await expect(widget.getByTestId("grid")).toBeVisible();
   await page.screenshot({ path: `${SHOTS}/7-embedded.png` });
 
   // A pull: another system's value coming into the page you are standing on,
   // with the host as the only target it could possibly reach.
-  await widget.getByTestId("pick-addresses.primary-funderhub").click();
+  await widget.getByTestId("pick-addresses.primary-temelio").click();
   await expect(widget.getByTestId("direction")).toHaveAttribute("data-direction", "pull");
   await page.screenshot({ path: `${SHOTS}/8-pull.png` });
 });

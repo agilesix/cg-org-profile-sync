@@ -136,8 +136,8 @@ test("an email edit on GrantPortal's page is what Link's comparison then reads",
 
   expect(valueHeldBy(row, "portal")).toBe("changed@agile6.com");
 
-  // Temelio still holds the address both systems shared before the edit, so
-  // the edit is what made the row disagree.
+  // Temelio still holds the email both systems shared before the edit, so the
+  // edit is what made the row disagree.
   expect(row.status).toBe("differs");
 });
 
