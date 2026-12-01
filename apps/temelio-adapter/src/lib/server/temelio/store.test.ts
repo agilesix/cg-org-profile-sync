@@ -283,3 +283,24 @@ describe("FakeTemelioApi", () => {
     expect(api.records.get(TEMELIO_ORG_ID)).toEqual(seeded);
   });
 });
+
+describe("FakeTemelioApi", () => {
+  const other = TemelioRecordSchema.parse({ nonprofitId: "other-grantee", legalName: "Other" });
+
+  it("holds only the records it is given", async () => {
+    const api = new FakeTemelioApi([other]);
+
+    expect([...api.records.keys()]).toEqual(["other-grantee"]);
+    expect(await api.read(TEMELIO_ORG_ID)).toBeUndefined();
+  });
+
+  it("resets to the records it was given, not to Agile Six", async () => {
+    const api = new FakeTemelioApi([other]);
+
+    await api.write("other-grantee", { mission: "Changed" });
+    api.reset();
+
+    expect((await api.read("other-grantee"))?.mission).toBeUndefined();
+    expect(await api.read(TEMELIO_ORG_ID)).toBeUndefined();
+  });
+});

@@ -9,9 +9,17 @@
     ".": "./src/index.ts"
   },
   "scripts": {
-    "check": "tsc --noEmit"
+    "check": "tsc --noEmit",
+    "test": "vitest run",
+    "report": "vitest run src/fidelity.test.ts -u"
   },
   "devDependencies": {
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "dependencies": {
+    "@cg-link/fluxx-adapter": "workspace:*",
+    "@cg-link/org-sync": "workspace:*",
+    "@cg-link/temelio-adapter": "workspace:*"
   }
 }
