@@ -24,7 +24,7 @@ a widget reads them all, compares them, and writes back. The whole exchange is c
 grant management systems — the three this demo runs, and others named but not wired up — the way
 you would pick a bank in Plaid.
 
-![The system picker: GrantPortal, Temelio and Fluxx selectable, Fluxx tagged read only, three more marked coming soon](docs/screenshots/1-picker.png)
+![The system picker: GrantPortal, Temelio and Fluxx selectable, Fluxx tagged read only, three more marked coming soon. Taken before Candid joined as a second read-only system.](docs/screenshots/1-picker.png)
 
 **Sign in to each system, on its own terms.** Every system runs its own sign-in and then tells the
 widget which organizations you may act for. You pick one, and that is what the widget works on.
@@ -63,6 +63,11 @@ adapter, and saying so beats reporting a change that did not happen.
 and a read-only adapter puts it behind the same contract. Its values can be sent to the systems that
 hold a hand-kept copy — Temelio, say — and nothing is ever sent to it.
 
+**And Candid's curated profile.** Candid's Premier API holds what a register cannot — a phone
+number and a contact address — and a second read-only adapter puts it behind the contract too. Its
+column carries the "Powered by Candid" attribution Candid's licence asks for. The adapter runs on an
+in-memory stand-in unless it is given a subscription key, which lives only in its `.env`.
+
 **Open it where the data already lives.** GrantPortal has its own profile page, and one button
 puts the widget in an overlay on top of it — no new tab, no second login. The widget knows whose
 page it is on, and tells it when something changes.
@@ -99,10 +104,11 @@ You need Node 22 or newer and pnpm 11.
 ```bash
 pnpm install
 
-# Each app reads its configuration from a gitignored .env. Copy all four:
+# Each app reads its configuration from a gitignored .env. Copy all five:
 cp apps/portal/.env.example apps/portal/.env
 cp apps/temelio-adapter/.env.example apps/temelio-adapter/.env
 cp apps/fluxx-adapter/.env.example apps/fluxx-adapter/.env
+cp apps/candid-adapter/.env.example apps/candid-adapter/.env
 cp apps/link/.env.example apps/link/.env
 
 pnpm dev
@@ -112,15 +118,16 @@ Then open **http://localhost:5176** and connect each system. Out of the box they
 sign-in form, so any address works — use `admin@example.org` to see every system, or
 `portal-only@example.org` to be let in by GrantPortal and refused by the others.
 
-Both adapters run against an in-memory stand-in for their vendor's API out of the box, so neither
+Every adapter runs against an in-memory stand-in for its vendor's API out of the box, so none
 needs a vendor account to try. Each landing page says which mode it is in.
 
-| App             | URL                     | What it is                                          |
-| --------------- | ----------------------- | --------------------------------------------------- |
-| Link            | `http://localhost:5176` | The widget. This is the one to open.                |
-| GrantPortal     | `http://localhost:5173` | A system holding the current profile                |
-| Temelio adapter | `http://localhost:5175` | A vendor's API behind the CommonGrants contract     |
-| Fluxx adapter   | `http://localhost:5177` | The public register, read-only, behind the contract |
+| App             | URL                     | What it is                                           |
+| --------------- | ----------------------- | ---------------------------------------------------- |
+| Link            | `http://localhost:5176` | The widget. This is the one to open.                 |
+| GrantPortal     | `http://localhost:5173` | A system holding the current profile                 |
+| Temelio adapter | `http://localhost:5175` | A vendor's API behind the CommonGrants contract      |
+| Fluxx adapter   | `http://localhost:5177` | The public register, read-only, behind the contract  |
+| Candid adapter  | `http://localhost:5178` | Candid's Premier API, read-only, behind the contract |
 
 Then open GrantPortal's profile page from its landing page and click **Open Link** to see the
 widget the way a nonprofit would: in an overlay on the system they were already using.
@@ -175,7 +182,8 @@ The stand-in form is enough to run and demo everything. To use real Google sign-
 project in the Google Cloud console with one **Web application** OAuth client:
 
 - Authorized redirect URIs: `http://localhost:5173/oauth/callback`,
-  `http://localhost:5175/oauth/callback` and `http://localhost:5177/oauth/callback` — each
+  `http://localhost:5175/oauth/callback`, `http://localhost:5177/oauth/callback` and
+  `http://localhost:5178/oauth/callback` — each
   system's own callback, not Link's.
 - Scopes: `openid` and `email`. Nothing else is read.
 - Leave the consent screen in **Testing** and add the demo accounts as test users.
@@ -192,7 +200,7 @@ pnpm --filter @cg-link/e2e install-browsers  # once per machine
 pnpm e2e                                     # boots every app and drives the widget in a browser
 ```
 
-`pnpm e2e` runs the real apps, so it needs all four `.env` files and `IDENTITY_PROVIDER=fake` —
+`pnpm e2e` runs the real apps, so it needs all five `.env` files and `IDENTITY_PROVIDER=fake` —
 it signs in through the stand-in form and cannot drive Google. A system set to `google` fails the
 suite with a sentence naming it. `pnpm check`, `pnpm lint` and `pnpm format:check` cover types,
 lint and formatting for the whole repo.
@@ -207,6 +215,7 @@ lint and formatting for the whole repo.
 | `apps/link`            | The widget                                                   |
 | `apps/temelio-adapter` | A proxy putting the contract in front of a vendor's own API  |
 | `apps/fluxx-adapter`   | A read-only proxy over Fluxx Open Exchange's public register |
+| `apps/candid-adapter`  | A read-only proxy over Candid's Premier API                  |
 | `e2e`                  | Playwright specs that run the real apps                      |
 
 Storage is in memory for GrantPortal, so restarting `pnpm dev` puts it back to its

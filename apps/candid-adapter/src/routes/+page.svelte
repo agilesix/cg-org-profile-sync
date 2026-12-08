@@ -76,6 +76,9 @@
         </dl>
       </section>
     {/each}
+    <p class="note" data-testid="attribution">
+      Powered by Candid. © 2026 Candid (<a href="https://www.candid.org">www.candid.org</a>)
+    </p>
   {/if}
 </main>
 

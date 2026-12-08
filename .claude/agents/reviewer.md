@@ -73,7 +73,7 @@ type-checking and tests are per-workspace.
    - Import the module under test by relative path with the `.js` extension; import across
      workspaces by package subpath (`@cg-link/org-sync/schemas`).
    - Table-driven cases use `it.each(...)` over an `as const` tuple array.
-   - The four apps have **no test harness**. A test added under `apps/*` will not run — flag it and
+   - The five apps have **no test harness**. A test added under `apps/*` will not run — flag it and
      point at the planned root `e2e/` Playwright workspace (PLAN.md #1153-T6) instead.
 5. **Implementation opinions** — read the whole modified function and its neighbors, not just the
    hunk. Look for:

@@ -22,7 +22,7 @@ two workspaces have a suite.
 | `packages/seed`            | `@cg-link/seed`     | yes        | `src/**/*.test.ts`, colocated (`src/agile-six.test.ts`)                                                                  | `pnpm --filter @cg-link/seed exec vitest run <file> -t "<name>"`     |
 | `apps/portal`, `apps/link` | `@cg-link/<app>`    | **no**     | —                                                                                                                        | —                                                                    |
 
-**The four SvelteKit apps have no test harness.** If asked to test app behavior, say so and stop. The
+**The five SvelteKit apps have no test harness.** If asked to test app behavior, say so and stop. The
 right move is one of two things, and you should say which: (a) the logic belongs in
 `@cg-link/org-sync` where it can be unit-tested and the app route stays a thin wrapper, or (b) it is
 genuinely an integration/browser behavior and belongs in the planned root `e2e/` Playwright workspace

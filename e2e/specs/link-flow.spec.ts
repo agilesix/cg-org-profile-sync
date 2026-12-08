@@ -35,10 +35,12 @@ test("linking two systems, from an empty widget to a comparison", async ({ page 
   await expect(page.getByTestId("pick-system-portal")).toBeVisible();
   await expect(page.getByTestId("pick-system-temelio")).toBeVisible();
   await expect(page.getByTestId("pick-system-fluxx")).toBeVisible();
+  await expect(page.getByTestId("pick-system-candid")).toBeVisible();
 
-  // Fluxx can be linked, and says up front that nothing is sent to it. The
+  // Fluxx and Candid can be linked, and say up front that nothing is sent to it. The
   // writable systems carry no such tag.
   await expect(page.getByTestId("read-only-fluxx")).toHaveText("Read only");
+  await expect(page.getByTestId("read-only-candid")).toHaveText("Read only");
   await expect(page.getByTestId("read-only-portal")).toHaveCount(0);
 
   for (const id of COMING_SOON) {
