@@ -1,10 +1,25 @@
 <script lang="ts">
+  import { resolve } from "$app/paths";
+  import type { PageData } from "./$types.js";
+
+  let { data }: { data: PageData } = $props();
+
   const routes = [
-    { verb: "GET", path: "/common-grants/orgs", note: "list, filtered by ?registry= &id=" },
-    { verb: "GET", path: "/common-grants/orgs/{orgId}", note: "read one profile" },
-    { verb: "PATCH", path: "/common-grants/orgs/{orgId}", note: "apply a JSON Merge Patch" },
-    { verb: "POST", path: "/token", note: "mint this system's own access token" },
-    { verb: "GET", path: "/.well-known/jwks.json", note: "this system's public keys" },
+    {
+      verb: "GET",
+      path: "/common-grants/orgs",
+      note: "list, filtered by ?registry= &id=",
+      live: true,
+    },
+    { verb: "GET", path: "/common-grants/orgs/{orgId}", note: "read one profile", live: true },
+    {
+      verb: "PATCH",
+      path: "/common-grants/orgs/{orgId}",
+      note: "apply a JSON Merge Patch",
+      live: true,
+    },
+    { verb: "POST", path: "/token", note: "mint this system's own access token", live: true },
+    { verb: "GET", path: "/.well-known/jwks.json", note: "this system's public keys", live: true },
   ];
 </script>
 
@@ -16,35 +31,44 @@
     coverage.
   </p>
 
+  {#if data.profile}
+    <h2>Profile</h2>
+    <p class="profile">
+      <a href={resolve("/orgs/[orgId]", { orgId: data.profile.id })} data-testid="profile-link"
+        >{data.profile.name}</a
+      >
+      <span class="note">this system's copy, editable</span>
+    </p>
+  {/if}
+
   <h2>Routes</h2>
   <ul>
-    {#each routes as route (route.path)}
+    <!-- Keyed on verb and path together. The path alone is not unique — two
+         entries share one and differ only by verb — and a duplicate key throws
+         `each_key_duplicate`, which rendered no list at all. A constant list
+         like this needs no key to reconcile correctly, but `require-each-key`
+         is on for the repo, so the answer is a key that is actually unique. -->
+    {#each routes as route (`${route.verb} ${route.path}`)}
       <li>
         <code><span class="verb">{route.verb}</span> {route.path}</code>
         <span class="note">{route.note}</span>
+        {#if !route.live}<span class="pending">not yet</span>{/if}
       </li>
     {/each}
   </ul>
-  <p class="status">Not implemented yet — this app is a scaffold.</p>
+  <p class="status">
+    The three org routes are live, behind an access token that names the organizations its bearer
+    may touch, over an in-memory store that re-seeds whenever the dev server restarts. This system
+    signs in a person through its own OAuth flow and mints them a token scoped to the organizations
+    they may touch here, and it publishes the public half of its signing key.
+  </p>
 </main>
 
 <style>
-  :global(body) {
-    margin: 0;
-    background: #f5f7f6;
-    color: #14201f;
-    font-family:
-      ui-sans-serif,
-      system-ui,
-      -apple-system,
-      "Segoe UI",
-      sans-serif;
-    line-height: 1.6;
-  }
   main {
     max-width: 46rem;
     margin: 0 auto;
-    padding: 4rem 1.5rem;
+    padding: 2.5rem 1.5rem 4rem;
   }
   .role {
     margin: 0 0 0.5rem;
@@ -52,7 +76,7 @@
     font-size: 0.72rem;
     letter-spacing: 0.12em;
     text-transform: uppercase;
-    color: #0d6e63;
+    color: var(--brand);
   }
   h1 {
     margin: 0 0 0.75rem;
@@ -62,7 +86,7 @@
   .tagline {
     margin: 0 0 2.5rem;
     font-size: 1.1rem;
-    color: #3b4a48;
+    color: var(--ink-soft);
     max-width: 34rem;
   }
   h2 {
@@ -71,7 +95,7 @@
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     letter-spacing: 0.12em;
     text-transform: uppercase;
-    color: #6b7a77;
+    color: var(--muted);
   }
   ul {
     margin: 0;
@@ -80,7 +104,7 @@
     display: flex;
     flex-direction: column;
     gap: 0.6rem;
-    border-top: 1px solid #d9e0dd;
+    border-top: 1px solid var(--border);
     padding-top: 0.9rem;
   }
   li {
@@ -94,41 +118,40 @@
     font-size: 0.85rem;
   }
   .verb {
-    color: #0d6e63;
+    color: var(--brand);
     font-weight: 600;
+  }
+  .profile {
+    margin: 0 0 1.5rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem 0.9rem;
+    align-items: baseline;
+    border-top: 1px solid var(--border);
+    padding-top: 0.9rem;
+  }
+  .profile a {
+    color: var(--brand);
   }
   .note {
     font-size: 0.85rem;
-    color: #6b7a77;
+    color: var(--muted);
+  }
+  .pending {
+    font-size: 0.7rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 0.2rem;
+    padding: 0 0.35rem;
   }
   .status {
     margin-top: 2.5rem;
     padding-top: 1rem;
-    border-top: 1px solid #d9e0dd;
+    border-top: 1px solid var(--border);
     font-size: 0.85rem;
-    color: #6b7a77;
-  }
-
-  @media (prefers-color-scheme: dark) {
-    :global(body) {
-      background: #0f1615;
-      color: #e7edeb;
-    }
-    .role,
-    .verb {
-      color: #56b7a9;
-    }
-    .tagline {
-      color: #bac6c3;
-    }
-    h2,
-    .note,
-    .status {
-      color: #8a9895;
-    }
-    ul,
-    .status {
-      border-color: #2a3736;
-    }
+    color: var(--muted);
   }
 </style>
