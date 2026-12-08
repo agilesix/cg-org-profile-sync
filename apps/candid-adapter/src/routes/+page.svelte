@@ -44,6 +44,10 @@
       will refuse every request. Set it in <code>.env</code>, or use
       <code>CANDID_MODE=fixture</code>.
     </p>
+  {:else if data.mode === "live"}
+    <p class="status" data-testid="key-set">
+      <strong>Subscription key set.</strong> Whether Candid accepts it shows on the first read.
+    </p>
   {/if}
 
   <h2>Serving</h2>

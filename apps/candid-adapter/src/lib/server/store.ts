@@ -9,16 +9,13 @@
 
 import { AGILE_SIX_EIN } from "@cg-link/seed";
 import type { Organization } from "@cg-link/org-sync/schemas";
-import {
-  scopedStore,
-  type OrgRoutesConfig,
-  type OrgStore,
-  type Principal,
-} from "@cg-link/org-sync/server";
+import { scopedStore, type OrgRoutesConfig, type Principal } from "@cg-link/org-sync/server";
 import { employerTaxId } from "@cg-link/org-sync/utils";
 import { env } from "$env/dynamic/private";
 import { CandidHttpApi, type CandidApi } from "./candid/api.js";
 import { FakeCandidApi } from "./candid/fixture.js";
+import { candidOrgId } from "./candid/mapping.js";
+import { CandidOrgStore, cacheSecondsFrom } from "./candid/store.js";
 
 /**
  * This system's id.
@@ -37,8 +34,7 @@ interface Adapter {
   /** The env values this was built from, so a change rebuilds it. */
   builtFrom: string;
   mode: CandidMode;
-  api: CandidApi;
-  store: OrgStore;
+  store: CandidOrgStore;
 
   /** The EINs this adapter serves. */
   allowlist: readonly string[];
@@ -55,25 +51,16 @@ interface Adapter {
  */
 let adapter: Adapter | undefined;
 
-/**
- * Serves nothing and refuses every write, until the read-only Candid store
- * lands in #1497-T3 and the mapping it needs in #1497-T2.
- */
-const UNSERVED: OrgStore = {
-  list: async () => [],
-  read: async () => undefined,
-  write: async () => undefined,
-};
-
 function current(): Adapter {
   const mode: CandidMode = env.CANDID_MODE === "live" ? "live" : "fixture";
   const origin = env.CANDID_API_ORIGIN || DEFAULT_API_ORIGIN;
   const key = (env.CANDID_SUBSCRIPTION_KEY ?? "").trim();
   const configured = env.CANDID_ORG_ALLOWLIST ?? "";
+  const cacheSeconds = cacheSecondsFrom(env.CANDID_CACHE_SECONDS);
 
   // The key is in here so an edited `.env` rebuilds the client. It is
   // compared, never logged.
-  const builtFrom = JSON.stringify([mode, origin, key, configured]);
+  const builtFrom = JSON.stringify([mode, origin, key, configured, cacheSeconds]);
 
   if (adapter?.builtFrom === builtFrom) {
     return adapter;
@@ -107,10 +94,16 @@ function current(): Adapter {
   adapter = {
     builtFrom,
     mode,
-    api,
     allowlist: serving,
     hasKey: mode === "fixture" || key !== "",
-    store: UNSERVED,
+
+    // Only live reads cost anything, so only they are kept. The fake answers
+    // for free, and caching it would only hide a change to the fixture.
+    store: new CandidOrgStore({
+      api,
+      allowlist: serving,
+      cacheSeconds: mode === "live" ? cacheSeconds : 0,
+    }),
   };
 
   announce(adapter, origin);
@@ -167,12 +160,9 @@ export function routesFor(principal: Principal | undefined): OrgRoutesConfig {
   };
 }
 
-/**
- * The ids of the organizations this adapter serves, which is what its admin is
- * granted. None until the mapping that derives them lands in #1497-T2.
- */
+/** The ids of the organizations this adapter serves, which is what its admin is granted. */
 export function servedOrgIds(): readonly string[] {
-  return [];
+  return current().allowlist.map(candidOrgId);
 }
 
 /** How many organizations this adapter is configured to serve. */
