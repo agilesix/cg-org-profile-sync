@@ -98,8 +98,12 @@ export const AGILE_SIX_TEMELIO_RECORD: Record<string, unknown> = {
   irsDeterminationLetter: null,
 };
 
-/** The seeded records, parsed, keyed by Temelio's id for each. */
-function seedRecords(): Map<string, TemelioRecord> {
+/** The records to hold, parsed, keyed by Temelio's id for each. */
+function seedRecords(records?: readonly TemelioRecord[]): Map<string, TemelioRecord> {
+  if (records) {
+    return new Map(records.map((record) => [record.nonprofitId, structuredClone(record)]));
+  }
+
   return new Map([[TEMELIO_ORG_ID, TemelioRecordSchema.parse(AGILE_SIX_TEMELIO_RECORD)]]);
 }
 
@@ -117,7 +121,18 @@ function seedRecords(): Map<string, TemelioRecord> {
  * passing against something that never needed it.
  */
 export class FakeTemelioApi implements TemelioApi {
-  #records = seedRecords();
+  readonly #seeds: readonly TemelioRecord[] | undefined;
+  #records: Map<string, TemelioRecord>;
+
+  /**
+   * Holds Agile Six by default. Given `records`, holds those instead — such
+   * as an empty grantee the fidelity suite writes a profile into, to see what
+   * Temelio would store for it.
+   */
+  constructor(records?: readonly TemelioRecord[]) {
+    this.#seeds = records;
+    this.#records = seedRecords(records);
+  }
 
   /** What the fake currently holds, so a test can see what a write stored. */
   get records(): ReadonlyMap<string, TemelioRecord> {
@@ -158,6 +173,6 @@ export class FakeTemelioApi implements TemelioApi {
 
   /** Discard every write and return to the seeded records. */
   reset(): void {
-    this.#records = seedRecords();
+    this.#records = seedRecords(this.#seeds);
   }
 }

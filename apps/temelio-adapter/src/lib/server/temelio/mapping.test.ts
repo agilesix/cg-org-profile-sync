@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { OrganizationBaseSchema } from "@cg-link/org-sync/schemas";
 import type { Organization } from "@cg-link/org-sync/schemas";
+import { SHARED_CUSTOM_FIELDS } from "@cg-link/org-sync/utils";
 import { AGILE_SIX_EIN, TEMELIO_SEED } from "@cg-link/seed";
 import { AGILE_SIX_TEMELIO_RECORD } from "./fixture.js";
 import {
@@ -182,8 +183,23 @@ describe("toOrganization", () => {
         fieldType: "string",
         value: "https://guidestar.example/agile-six",
       },
-      legalStatus: { name: "legalStatus", fieldType: "string", value: "501(c)3" },
+      [SHARED_CUSTOM_FIELDS.taxStatus]: {
+        name: "taxStatus",
+        fieldType: "string",
+        value: "501(c)(3)",
+      },
     });
+    expect(org.customFields?.["legalStatus"]).toBeUndefined();
+  });
+
+  it("carries a legal status it cannot map under taxStatus unchanged, and says so", () => {
+    const org = toOrganization({ ...emptyRecord, legalStatus: "Private foundation" });
+    const field = org.customFields?.[SHARED_CUSTOM_FIELDS.taxStatus];
+
+    expect(field?.value).toBe("Private foundation");
+    expect(typeof field?.description).toBe("string");
+    expect(field?.description).not.toBe("");
+    expect(org.customFields?.["legalStatus"]).toBeUndefined();
   });
 });
 
@@ -257,6 +273,30 @@ describe("toMetadataPatch", () => {
     const after: Organization = { ...TEMELIO_SEED, name: "Something Else, Inc." };
 
     expect(toMetadataPatch(TEMELIO_SEED, after)).toEqual({});
+  });
+
+  it("writes a changed tax status back in Temelio's own spelling", () => {
+    const before = toOrganization({ ...emptyRecord, ein: "123456789", legalStatus: "501(c)3" });
+    const after: Organization = {
+      ...before,
+      customFields: {
+        ...before.customFields,
+        [SHARED_CUSTOM_FIELDS.taxStatus]: {
+          name: "taxStatus",
+          fieldType: "string",
+          value: "501(c)(4)",
+        },
+      },
+    };
+
+    expect(toMetadataPatch(before, after)).toEqual({ legalStatus: "501(c)4", ein: "123456789" });
+  });
+
+  it("reports no change for a status that differs only in spelling", () => {
+    const variant = toOrganization({ ...emptyRecord, ein: "123456789", legalStatus: "501(c)(3)" });
+    const temelio = toOrganization({ ...emptyRecord, ein: "123456789", legalStatus: "501(c)3" });
+
+    expect(toMetadataPatch(variant, temelio)).toEqual({});
   });
 
   it("is empty when nothing changed", () => {

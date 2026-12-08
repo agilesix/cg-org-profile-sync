@@ -1,0 +1,25 @@
+{
+  "name": "@cg-link/fidelity",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The shared field inventory between Fluxx and Temelio, and the round-trip fidelity measured over it",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "check": "tsc --noEmit",
+    "test": "vitest run",
+    "report": "vitest run src/fidelity.test.ts -u"
+  },
+  "devDependencies": {
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "dependencies": {
+    "@cg-link/fluxx-adapter": "workspace:*",
+    "@cg-link/org-sync": "workspace:*",
+    "@cg-link/temelio-adapter": "workspace:*"
+  }
+}
