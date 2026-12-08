@@ -79,11 +79,15 @@ export const AGILE_SIX_CANDID_RECORD: Record<string, unknown> = {
       subsection_code: "03",
       subsection_description: "501(c)(3) Public Charity",
       logo_url: "https://example.invalid/agile-six-logo.png",
+      social_media_urls: [
+        { platform: "LinkedIn", url: "https://www.linkedin.com/company/agilesix/" },
+      ],
       is_non_bmf_org: false,
     },
     programs: { programs: [] },
     financials: { most_recent_year_financials: { fiscal_year: 2025 } },
     operations: { leader_name: "Demo Leader" },
+    charitycheck: { bmf_status: "True", pub78_verified: "True" },
   },
 };
 

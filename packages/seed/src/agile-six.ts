@@ -265,7 +265,7 @@ export const CANDID_SEED: Organization = {
     },
   },
   phones: {
-    primary: { countryCode: "+1", number: "619-555-0100", isMobile: false },
+    primary: { countryCode: "+1", number: "619-555-0100" },
   },
   emails: { primary: "info@agile6.com" },
   mission: MISSION,
