@@ -8,7 +8,7 @@ export const GET: RequestHandler = ({ params, locals }) =>
 /**
  * A merge patch, applied to a vendor that has never heard of merge patches.
  *
- * The same shared handler the two portals use. Everything Temelio-specific
+ * The same shared handler GrantPortal uses. Everything Temelio-specific
  * happens below it, in the store: the diff against what Temelio currently
  * holds, the single merge write, the re-read that says what was actually
  * stored.

@@ -34,18 +34,36 @@ export type SyncDirection = "push" | "pull";
  * No host means standalone, which is always a push: there is no page for a
  * value to be pulled into, and every reachable system is a candidate. Nothing
  * picked is a push for the same reason — there is nothing to pull.
+ *
+ * Picks that all came from a read-only system are a push too, host or not.
+ * Nothing can go back to such a system, so its values are leaving rather than
+ * arriving, and a pull's "only the host" would stop them reaching the systems
+ * the person linked it to fill in. `readOnlySourceIds` is how this learns which
+ * systems those are; it defaults to none, so a caller that passes nothing gets
+ * the rule as it was.
  */
 export function directionOf(
   pickedSourceIds: readonly string[],
   hostId: string | null,
+  readOnlySourceIds: ReadonlySet<string> = new Set(),
 ): SyncDirection {
   if (hostId === null) return "push";
 
-  const origins = new Set(pickedSourceIds);
+  const [sole, ...others] = new Set(pickedSourceIds);
 
-  if (origins.size !== 1) return "push";
+  if (sole === undefined || others.length > 0) return "push";
 
-  return origins.has(hostId) ? "push" : "pull";
+  return sole === hostId || readOnlySourceIds.has(sole) ? "push" : "pull";
+}
+
+/**
+ * The ids of the sources that declare `write: false`.
+ *
+ * What `directionOf` needs to know about read-only systems, derived in one
+ * place so the widget's label and `syncTargets` cannot disagree about it.
+ */
+export function readOnlySourceIds(sources: readonly SourceResolution[]): Set<string> {
+  return new Set(sources.filter((source) => !source.capabilities.write).map((source) => source.id));
 }
 
 /**
@@ -54,7 +72,8 @@ export function directionOf(
  * Four rules, in the order they matter: never a source every pick came from,
  * since it already holds all of them; never a source with nothing to patch or
  * an error of its own; never a source that says it cannot be written to; and
- * on a pull, only the host.
+ * on a pull, only the host. Which sources are read-only is read off `sources`
+ * itself and handed to `directionOf`, so picks from one of them are a push.
  *
  * The first rule is about the set rather than one value. With picks from two
  * systems each is still a target for the other's value, and both changes
@@ -91,7 +110,7 @@ export function syncTargets(
 
   // Resolved against the host we actually found, so an unknown id reads as
   // standalone here and in `directionOf` alike rather than in only one of them.
-  if (directionOf(pickedSourceIds, host?.id ?? null) === "push") {
+  if (directionOf(pickedSourceIds, host?.id ?? null, readOnlySourceIds(sources)) === "push") {
     return reachable;
   }
 

@@ -1,17 +1,17 @@
 import { defineConfig, devices } from "@playwright/test";
-import { FUNDERHUB_ORIGIN, LINK_ORIGIN, PORTAL_ORIGIN, TEMELIO_ORIGIN } from "./env.js";
+import { FLUXX_ORIGIN, LINK_ORIGIN, PORTAL_ORIGIN, TEMELIO_ORIGIN } from "./env.js";
 
 const isCI = Boolean(process.env.CI);
 
 /**
- * Boot the two systems and the widget, then run the suite against them.
+ * Boot every system and the widget, then run the suite against them.
  *
- * This is the only test in the repo that proves the three apps actually
+ * This is the only test in the repo that proves the apps actually
  * exchange data — the Vitest suites stub the transport, so nothing else
  * catches a route that is wired up wrong. That is worth the cost of starting
  * real dev servers.
  *
- * Serial on purpose. Both systems hold their profiles in memory and every spec
+ * Serial on purpose. The systems hold their profiles in memory and every spec
  * resets them, so two workers would be resetting each other's fixtures
  * mid-test. Parallelism would need a seed namespace per worker, which is more
  * machinery than a four-field demo justifies.
@@ -46,21 +46,13 @@ export default defineConfig({
    * `pnpm dev` in a second checkout of this repo — a parallel git worktree,
    * say — serves *another branch's* code on the same ports, so the suite
    * quietly reports on work that is not in front of you. If a spec passes or
-   * fails in a way the source does not explain, check what is on 5173/5174
+   * fails in a way the source does not explain, check what is on 5173-5177
    * before believing it.
    */
   webServer: [
     {
       command: "pnpm --filter @cg-link/portal dev",
       url: PORTAL_ORIGIN,
-      reuseExistingServer: !isCI,
-      timeout: 120_000,
-      stdout: "pipe",
-      stderr: "pipe",
-    },
-    {
-      command: "pnpm --filter @cg-link/funderhub dev",
-      url: FUNDERHUB_ORIGIN,
       reuseExistingServer: !isCI,
       timeout: 120_000,
       stdout: "pipe",
@@ -84,6 +76,20 @@ export default defineConfig({
       // is refused by the reset fixture instead, which is the case this cannot
       // reach.
       env: { TEMELIO_MODE: "fixture" },
+    },
+    {
+      command: "pnpm --filter @cg-link/fluxx-adapter dev",
+      url: FLUXX_ORIGIN,
+      reuseExistingServer: !isCI,
+      timeout: 120_000,
+      stdout: "pipe",
+      stderr: "pipe",
+
+      // Pinned to the fake for the same reason as the Temelio adapter's, with
+      // a different risk: live mode writes nothing, but it reads Fluxx's public
+      // API under a shared rate limit, and a suite must not depend on a third
+      // party being up — or spend that party's budget — to pass.
+      env: { FLUXX_MODE: "fixture" },
     },
     {
       command: "pnpm --filter @cg-link/link dev",

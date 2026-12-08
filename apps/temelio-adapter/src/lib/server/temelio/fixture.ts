@@ -43,7 +43,7 @@ export const AGILE_SIX_TEMELIO_RECORD: Record<string, unknown> = {
   headquarters: {
     address1: "600 B Street",
 
-    // A suite behind GrantPortal, and the same one FunderHub holds.
+    // A suite behind GrantPortal.
     address2: "Suite 210",
     city: "San Diego",
     state: "CA",

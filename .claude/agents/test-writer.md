@@ -16,11 +16,11 @@ two workspaces have a suite.
 
 ## Step 0 — Determine the target package and where the test goes
 
-| Workspace                                                            | Package name        | Has tests? | Test location & naming                                                                                                   | Run one test                                                         |
-| -------------------------------------------------------------------- | ------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------- |
-| `packages/cg-org-sync`                                               | `@cg-link/org-sync` | yes        | `src/**/*.test.ts`, **colocated beside the module** (`src/utils/merge-patch.test.ts` next to `src/utils/merge-patch.ts`) | `pnpm --filter @cg-link/org-sync exec vitest run <file> -t "<name>"` |
-| `packages/seed`                                                      | `@cg-link/seed`     | yes        | `src/**/*.test.ts`, colocated (`src/agile-six.test.ts`)                                                                  | `pnpm --filter @cg-link/seed exec vitest run <file> -t "<name>"`     |
-| `apps/portal`, `apps/funderhub`, `apps/temelio-adapter`, `apps/link` | `@cg-link/<app>`    | **no**     | —                                                                                                                        | —                                                                    |
+| Workspace                  | Package name        | Has tests? | Test location & naming                                                                                                   | Run one test                                                         |
+| -------------------------- | ------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------- |
+| `packages/cg-org-sync`     | `@cg-link/org-sync` | yes        | `src/**/*.test.ts`, **colocated beside the module** (`src/utils/merge-patch.test.ts` next to `src/utils/merge-patch.ts`) | `pnpm --filter @cg-link/org-sync exec vitest run <file> -t "<name>"` |
+| `packages/seed`            | `@cg-link/seed`     | yes        | `src/**/*.test.ts`, colocated (`src/agile-six.test.ts`)                                                                  | `pnpm --filter @cg-link/seed exec vitest run <file> -t "<name>"`     |
+| `apps/portal`, `apps/link` | `@cg-link/<app>`    | **no**     | —                                                                                                                        | —                                                                    |
 
 **The four SvelteKit apps have no test harness.** If asked to test app behavior, say so and stop. The
 right move is one of two things, and you should say which: (a) the logic belongs in
@@ -89,7 +89,7 @@ export default defineConfig({
   `@cg-link/seed` or a small inline fixture) and asserting on `response.status` plus
   `await response.json()`. There is no HTTP server and no fetch mocking in this repo — do NOT add
   `msw`, `vi.mock` for fetch, or a test server.
-- **Seed data**: reuse `PORTAL_SEED` / `FUNDERHUB_SEED` / `AGILE_SIX_EIN` from `@cg-link/seed` rather
+- **Seed data**: reuse `PORTAL_SEED` / `TEMELIO_SEED` / `AGILE_SIX_EIN` from `@cg-link/seed` rather
   than inventing a new full organization. For a narrow unit (like `applyMergePatch`) a tiny inline
   object literal is the established style — don't drag in a full profile.
 - **Protocol fixtures**: `packages/cg-org-sync/src/schemas/__fixtures__/protocol-orgs.json` is copied

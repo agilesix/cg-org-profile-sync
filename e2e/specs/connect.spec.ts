@@ -4,7 +4,7 @@
  * The other browser spec proves the widget can move data once it is connected.
  * This one is about getting connected at all — and, more to the point, about
  * not getting connected: a person granted an organization on GrantPortal and
- * nothing on FunderHub sees exactly that, one system at a time, because each
+ * nothing on Temelio sees exactly that, one system at a time, because each
  * one decides for itself who may touch what.
  *
  * That is the claim the whole of #1188 exists to make, so it is worth a spec
@@ -14,8 +14,7 @@
 
 import {
   AGILE_SIX_EIN,
-  FUNDERHUB_ORG_ID,
-  FUNDERHUB_SEEDS,
+  FLUXX_ORG_ID,
   PORTAL_ORG_ID,
   PORTAL_SEED,
   PORTAL_SEEDS,
@@ -48,10 +47,10 @@ test("the picker lists every system, and names the ones it cannot connect", asyn
 
   await expect(page.getByTestId("link-modal")).toBeVisible();
 
-  // The three real systems are choosable; the rest are named and are not.
+  // The real systems are choosable; the rest are named and are not.
   await expect(page.getByTestId("pick-system-portal")).toBeVisible();
-  await expect(page.getByTestId("pick-system-funderhub")).toBeVisible();
   await expect(page.getByTestId("pick-system-temelio")).toBeVisible();
+  await expect(page.getByTestId("pick-system-fluxx")).toBeVisible();
   await expect(page.getByTestId("system-soon-simpler-grants")).toContainText("Coming soon");
   await expect(page.getByTestId("pick-system-simpler-grants")).toHaveCount(0);
 });
@@ -64,10 +63,10 @@ test("connecting one system shows its values and invites another", async ({ page
   // between them — a column per registered system would pre-announce systems
   // this person may never connect, and would look like agreement besides.
   await expect(page.getByTestId("connected-portal")).toBeVisible();
-  await expect(page.getByTestId("connected-funderhub")).toHaveCount(0);
+  await expect(page.getByTestId("connected-temelio")).toHaveCount(0);
   await expect(page.getByTestId("grid")).toContainText(PORTAL_SEED.name);
   await expect(page.getByTestId("source-portal")).toBeVisible();
-  await expect(page.getByTestId("source-funderhub")).toHaveCount(0);
+  await expect(page.getByTestId("source-temelio")).toHaveCount(0);
 
   // One empty column stands in for all of them, and it is the way to another.
   await expect(page.getByTestId("add-source")).toContainText(
@@ -90,16 +89,16 @@ test("a column appears per system connected, and the invitation goes once two ar
   // The second system is a second column rather than one that was already
   // waiting for it — and now that there is something to compare, the
   // invitation goes rather than sitting there as a permanent empty column.
-  await connect(page, "funderhub", ADMIN_EMAIL, FUNDERHUB_ORG_ID);
+  await connect(page, "temelio", ADMIN_EMAIL, TEMELIO_ORG_ID);
 
-  await expect(page.getByTestId("source-funderhub")).toBeVisible();
+  await expect(page.getByTestId("source-temelio")).toBeVisible();
   await expect(page.getByTestId("add-source")).toHaveCount(0);
   await expect(page.getByTestId("grid").locator("thead th")).toHaveCount(4);
 
   // A third is a third column, from the button above the grid.
-  await connect(page, "temelio", ADMIN_EMAIL, TEMELIO_ORG_ID);
+  await connect(page, "fluxx", ADMIN_EMAIL, FLUXX_ORG_ID);
 
-  await expect(page.getByTestId("source-temelio")).toBeVisible();
+  await expect(page.getByTestId("source-fluxx")).toBeVisible();
   await expect(page.getByTestId("add-source")).toHaveCount(0);
   await expect(page.getByTestId("grid").locator("thead th")).toHaveCount(5);
 });
@@ -108,12 +107,15 @@ test("a person with no grant on a system is refused by that system alone", async
   await openWidget(page);
 
   // The same person, two systems, two answers. GrantPortal knows them and
-  // FunderHub does not, and FunderHub is the one that decides that.
+  // Temelio does not, and Temelio is the one that decides that — a system
+  // whose records we do not own, so it cannot be Link deciding on its behalf.
+  // The adapter grants its allowlist to the demo's admin and nothing to
+  // anybody else, so this person is turned away at Temelio's own door.
   await connect(page, "portal", PORTAL_ONLY_EMAIL, PORTAL_ORG_ID);
-  await connectExpectingDenial(page, "funderhub", PORTAL_ONLY_EMAIL);
+  await connectExpectingDenial(page, "temelio", PORTAL_ONLY_EMAIL);
 
   await expect(page.getByTestId("connected-portal")).toBeVisible();
-  await expect(page.getByTestId("chip-denied-funderhub")).toContainText(
+  await expect(page.getByTestId("chip-denied-temelio")).toContainText(
     "No organization here for that account",
   );
 });
@@ -121,7 +123,7 @@ test("a person with no grant on a system is refused by that system alone", async
 test("a refusal leaves the comparison showing the system that did answer", async ({ page }) => {
   await openWidget(page);
   await connect(page, "portal", PORTAL_ONLY_EMAIL, PORTAL_ORG_ID);
-  await connectExpectingDenial(page, "funderhub", PORTAL_ONLY_EMAIL);
+  await connectExpectingDenial(page, "temelio", PORTAL_ONLY_EMAIL);
 
   const grid = page.getByTestId("grid");
 
@@ -209,7 +211,7 @@ test("a blocked popup that ends in a refusal reopens the modal on the refusal", 
 
   await openWidget(page);
   await page.getByTestId("link-system").click();
-  await page.getByTestId("pick-system-funderhub").click();
+  await page.getByTestId("pick-system-temelio").click();
   await page.getByTestId("continue-with-google").click();
 
   await page.getByLabel("Email").fill(PORTAL_ONLY_EMAIL);
@@ -218,7 +220,7 @@ test("a blocked popup that ends in a refusal reopens the modal on the refusal", 
   // The answer arrived while this tab was away, so the modal has to reopen
   // holding it — otherwise being turned down looks like nothing happening.
   await expect(page.getByTestId("link-modal")).toBeVisible();
-  await expect(page.getByTestId("denied-funderhub")).toBeVisible();
+  await expect(page.getByTestId("denied-temelio")).toBeVisible();
 });
 
 /**
@@ -266,22 +268,24 @@ test("linking shows the banner and names the organization in the header", async 
 
 test("the second system is locked to the organization already linked", async ({ page }) => {
   await openWidget(page);
-  await connect(page, "portal", ADMIN_EMAIL, PORTAL_ORG_ID);
 
-  await signInVia(page, "funderhub", ADMIN_EMAIL);
+  // Temelio first, because it holds only the one organization — so it is the
+  // second system, GrantPortal, whose longer list has rows to lock out.
+  await connect(page, "temelio", ADMIN_EMAIL, TEMELIO_ORG_ID);
 
-  // FunderHub holds all three organizations under its own ids, but only the
-  // one sharing an EIN with what is already linked may be chosen — and since
-  // that leaves exactly one choice, the widget has made it.
-  const matching = page.getByTestId(`org-${FUNDERHUB_ORG_ID}`);
+  await signInVia(page, "portal", ADMIN_EMAIL);
+
+  // GrantPortal holds every seeded organization under its own ids, but only
+  // the one sharing an EIN with what is already linked may be chosen — and
+  // since that leaves exactly one choice, the widget has made it.
+  const matching = page.getByTestId(`org-${PORTAL_ORG_ID}`);
   await expect(matching).toHaveAttribute("aria-pressed", "true");
   await expect(matching).toBeEnabled();
   await expect(page.getByTestId("confirm-org")).toBeEnabled();
 
-  // Whatever else FunderHub holds — the count is the seeds' business, not this
-  // spec's, and pinning it here made the spec fail the moment FunderHub
-  // stopped holding an organization GrantPortal does.
-  const others = FUNDERHUB_SEEDS.filter((seed) => seed.id !== FUNDERHUB_ORG_ID);
+  // Whatever else GrantPortal holds — the count is the seeds' business, not
+  // this spec's, and pinning it here would fail the moment the seeds changed.
+  const others = PORTAL_SEEDS.filter((seed) => seed.id !== PORTAL_ORG_ID);
   expect(others.length).toBeGreaterThan(0);
 
   for (const seed of others) {
@@ -316,19 +320,6 @@ test("a vendor behind an adapter signs in like any other system, and locks to th
   // And its column is in the grid, holding the website only it has.
   await expect(page.getByTestId("grid")).toBeVisible();
   await expect(page.getByTestId("cell-socials.website-temelio")).toContainText("agile6.com");
-});
-
-test("the adapter refuses someone it grants nothing, exactly as a native system does", async ({
-  page,
-}) => {
-  await openWidget(page);
-  await connect(page, "portal", ADMIN_EMAIL, PORTAL_ORG_ID);
-
-  // The same beat FunderHub plays above, from a system whose records we do not
-  // own. The adapter grants the allowlist to the demo's admin and nothing to
-  // anybody else, so this person is turned away at Temelio's own door rather
-  // than by Link deciding on its behalf.
-  await connectExpectingDenial(page, "temelio", PORTAL_ONLY_EMAIL);
 });
 
 test("the modal's dismiss button stays reachable when the organization list scrolls", async ({

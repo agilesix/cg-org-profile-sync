@@ -35,7 +35,7 @@ export const store = new MemoryOrgStore(PORTAL_SEEDS);
  * What the shared handlers need to know about this system.
  *
  * No `unwritableFields`: GrantPortal is the full-coverage system in the demo,
- * so it stores every field the protocol models. FunderHub is the one that
+ * so it stores every field the protocol models. Temelio is the one that
  * declines things.
  */
 const orgRoutes: OrgRoutesConfig = { store, source: SYSTEM_ID };

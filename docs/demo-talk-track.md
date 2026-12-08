@@ -14,18 +14,19 @@ and "the funder's system" — the names are stand-ins.
 
   ```bash
   curl -X POST http://localhost:5173/__test/reset
-  curl -X POST http://localhost:5174/__test/reset
+  curl -X POST http://localhost:5175/__test/reset
   ```
 
 - Two tabs: **(1)** `http://localhost:5173/orgs/018f2e77-1a2b-7c3d-8e4f-000000000001` — the
-  portal's profile page; start and stay here. **(2)**
-  `http://localhost:5174/orgs/018f2e77-1a2b-7c3d-8e4f-000000000002` — the funder's copy.
+  portal's profile page; start and stay here. **(2)** `http://localhost:5175` — the Temelio
+  adapter's page, showing the funder's copy (in `fixture` mode; in `sandbox` mode, Temelio's own
+  interface instead).
 - Allow popups for `http://localhost:5176`. Share the whole screen so the sign-in window shows, or
   narrate it.
 - Sign-in is the stand-in form (`IDENTITY_PROVIDER=fake`): the `DEMO_ADMIN_EMAIL` address, any
   password, **Submit**. Say once: "this stands in for Google."
-- Tokens live **five minutes** from sign-in (`packages/cg-org-sync/src/server/tokens.ts:22`).
-  Link nothing before you start. A **Reconnect** chip means the clock ran out — one click.
+- Tokens do not expire: once linked, a system stays linked for the tab. A **Reconnect** chip means
+  that system's signing key changed since you linked it — one click.
 - The portal has to be linked too — the page hands the widget an EIN, not a session. Two sign-ins.
 - Record one full run as backup. Run it once the morning of.
 
@@ -59,7 +60,7 @@ update a profile. This widget is built on it."
 ### 0:25 — Open Link
 
 **Do.** **Open Link**. Overlay headed **Opened from GrantPortal**. **Link Grant Management
-System**. Picker: GrantPortal, FunderHub, Temelio, four marked **Coming soon**.
+System**. Picker: GrantPortal, Temelio, Fluxx (**Read only**), three marked **Coming soon**.
 
 **Say.** "It opens over the portal's own page. Nothing loads yet — the widget has no credentials
 until I link a system. The list is configuration, not code."
@@ -74,21 +75,19 @@ organizations I may act for."
 
 ### 1:10 — Link the funder's system
 
-**Do.** **Link Grant Management System** → **FunderHub** → sign in → **You have already linked
-Agile Six Applications, Inc.**, other row greyed → **Continue**.
+**Do.** **Link Grant Management System** → **Temelio** → sign in → **You have already linked
+Agile Six Applications, Inc.** → **Continue**.
 
 **Say.** "Held to the organization I already picked — matched by EIN, since no two systems share
-ids."
+ids. And this one has never heard of CommonGrants: there is an adapter in front of it."
 
 ### 1:35 — Read the grid
 
-**Do.** Seven rows. **Legal name**, **EIN**, **Phone** agree. **Primary address** and **Email**
-read **differs**. **Website** and **Mission** read **agree** with the funder's cell **—**.
+**Do.** Seven rows. **Primary address** and **Website** read **differs**; the other five agree.
 
-**Say.** "One row per field, one column per system. Two things disagree: the address, and the email
-— the funder has a mailbox that stopped routing. Two more are blank on the funder's side, and
-that's a gap rather than a conflict: it has no website field at all, and nobody ever filled in the
-mission. And most of it simply agrees, which is what you'd hope."
+**Say.** "One row per field, one column per system. Two things disagree: the address — the funder
+has a suite we left — and the website, still the old form. And most of it simply agrees, which is
+what you'd hope."
 
 ### 1:55 — Change the address
 
@@ -100,14 +99,14 @@ Reopen: still linked, and it finds what I typed."
 
 ### 2:25 — Push
 
-**Do.** Click the portal's address cell → **Push Primary address from GrantPortal to FunderHub** →
-**Push** → **pushed to FunderHub**. Row flips to **agree**.
+**Do.** Click the portal's address cell → **Push Primary address from GrantPortal to Temelio** →
+**Push** → **pushed to Temelio**. Row flips to **agree**.
 
 **Say.** "I pick the value that's right. The widget names the direction before anything is sent.
 One patch, and the row agrees."
 
-_If time:_ click the portal's website → **Push** → **not stored — This system does not store
-socials.** "It dropped what it can't hold and said so."
+_If time:_ a field the funder's system will not keep, which it says so about rather than failing —
+step 10 of `demo-script.md`.
 
 ### 2:45 — Check
 
@@ -138,7 +137,8 @@ every portal is current."
 
 ## Slides, if wanted
 
-1. **As built.** Widget ↔ GrantPortal, FunderHub (native), Temelio adapter → Temelio API. Arrows:
+1. **As built.** Widget ↔ GrantPortal (native), Temelio adapter → Temelio API, Fluxx adapter →
+   Fluxx Open Exchange (read-only). Arrows:
    `OAuth + PKCE`, `GET`, `PATCH`.
 2. **Generalized.** "Sync widget" ↔ simpler.grants.gov (native), Fluxx wrapper, Temelio wrapper.
    Caption: _the protocol defines the read and the write; what sits in the middle is a product
@@ -148,9 +148,9 @@ every portal is current."
 
 | Say                                   | Not                             |
 | ------------------------------------- | ------------------------------- |
-| "the portal", "the funder's system"   | GrantPortal, FunderHub          |
+| "the portal", "the funder's system"   | GrantPortal, Temelio            |
 | "push" — the widget names direction   | "sync" for one change           |
 | "one pattern", "proof of concept"     | anything sounding like the only |
 | "not stored — it told me"             | "an error"                      |
-| "a gap, not a conflict"               | "FunderHub is wrong"            |
+| "a gap, not a conflict"               | "Temelio is wrong"              |
 | "I refreshed by hand; a layer to add" | letting the refresh pass        |

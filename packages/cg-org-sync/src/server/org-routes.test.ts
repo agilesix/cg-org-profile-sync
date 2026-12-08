@@ -1,11 +1,9 @@
+import { AGILE_SIX_EIN, PORTAL_ORG_ID, PORTAL_SEED } from "@cg-link/seed";
 import {
-  AGILE_SIX_EIN,
-  FUNDERHUB_ORG_ID,
-  FUNDERHUB_SEED,
-  FUNDERHUB_UNWRITABLE_FIELDS,
-  PORTAL_ORG_ID,
-  PORTAL_SEED,
-} from "@cg-link/seed";
+  PARTIAL_ORG_ID,
+  PARTIAL_SEED,
+  PARTIAL_UNWRITABLE_FIELDS,
+} from "../test-support/partial-org.js";
 import { describe, expect, it } from "vitest";
 import type { JsonObject } from "../types.js";
 import {
@@ -33,7 +31,7 @@ function patchRequest(orgId: string, body: unknown, contentType = MERGE_PATCH_CO
 
 describe("listOrgs", () => {
   it("filters to only the orgs carrying the given identifier as active, paginated", async () => {
-    const otherOrg = structuredClone(FUNDERHUB_SEED);
+    const otherOrg = structuredClone(PARTIAL_SEED);
     otherOrg.id = "018f2e77-1a2b-7c3d-8e4f-000000000099";
     otherOrg.identifiers = {
       "org:us:ein": {
@@ -45,7 +43,7 @@ describe("listOrgs", () => {
       },
     };
 
-    const store = new MemoryOrgStore([PORTAL_SEED, FUNDERHUB_SEED, otherOrg]);
+    const store = new MemoryOrgStore([PORTAL_SEED, PARTIAL_SEED, otherOrg]);
     const config: OrgRoutesConfig = { store, source: "portal" };
 
     const response = await listOrgs(einQuery(AGILE_SIX_EIN), config);
@@ -54,7 +52,7 @@ describe("listOrgs", () => {
     expect(body).toEqual({
       status: 200,
       message: "Success",
-      items: [PORTAL_SEED, FUNDERHUB_SEED],
+      items: [PORTAL_SEED, PARTIAL_SEED],
       paginationInfo: { page: 1, pageSize: 100, totalItems: 2, totalPages: 1 },
     });
   });
@@ -103,7 +101,7 @@ describe("listOrgs", () => {
   });
 
   it("returns the requested slice when a page and pageSize narrow the results", async () => {
-    const store = new MemoryOrgStore([PORTAL_SEED, FUNDERHUB_SEED]);
+    const store = new MemoryOrgStore([PORTAL_SEED, PARTIAL_SEED]);
 
     const response = await listOrgs(
       new URL("https://example.com/common-grants/orgs?page=2&pageSize=1"),
@@ -111,7 +109,7 @@ describe("listOrgs", () => {
     );
     const body = await response.json();
 
-    expect(body.items).toEqual([FUNDERHUB_SEED]);
+    expect(body.items).toEqual([PARTIAL_SEED]);
     expect(body.paginationInfo).toEqual({
       page: 2,
       pageSize: 1,
@@ -121,7 +119,7 @@ describe("listOrgs", () => {
   });
 
   it("returns no items for a page past the end, still reporting the true total", async () => {
-    const store = new MemoryOrgStore([PORTAL_SEED, FUNDERHUB_SEED]);
+    const store = new MemoryOrgStore([PORTAL_SEED, PARTIAL_SEED]);
 
     const response = await listOrgs(
       new URL("https://example.com/common-grants/orgs?page=9&pageSize=1"),
@@ -134,7 +132,7 @@ describe("listOrgs", () => {
   });
 
   it("falls back to the first page when page and pageSize are not positive integers", async () => {
-    const store = new MemoryOrgStore([PORTAL_SEED, FUNDERHUB_SEED]);
+    const store = new MemoryOrgStore([PORTAL_SEED, PARTIAL_SEED]);
 
     const response = await listOrgs(
       new URL("https://example.com/common-grants/orgs?page=0&pageSize=nonsense"),
@@ -212,7 +210,7 @@ describe("listOrgs", () => {
 
 describe("readOrg", () => {
   it("returns the profile in the standard envelope", async () => {
-    const store = new MemoryOrgStore([PORTAL_SEED, FUNDERHUB_SEED]);
+    const store = new MemoryOrgStore([PORTAL_SEED, PARTIAL_SEED]);
 
     const response = await readOrg(PORTAL_ORG_ID, { store, source: "portal" });
     const body = await response.json();
@@ -224,7 +222,7 @@ describe("readOrg", () => {
   it("returns 404 for an org this system does not hold", async () => {
     const store = new MemoryOrgStore([PORTAL_SEED]);
 
-    const response = await readOrg(FUNDERHUB_ORG_ID, { store, source: "portal" });
+    const response = await readOrg(PARTIAL_ORG_ID, { store, source: "portal" });
     const body = await response.json();
 
     expect(response.status).toBe(404);
@@ -289,64 +287,56 @@ describe("updateOrg", () => {
   });
 
   it("drops an unwritable field, applies the rest, and names the drop in the message", async () => {
-    const store = new MemoryOrgStore([FUNDERHUB_SEED]);
+    const store = new MemoryOrgStore([PARTIAL_SEED]);
     const config: OrgRoutesConfig = {
       store,
-      source: "funderhub",
-      unwritableFields: FUNDERHUB_UNWRITABLE_FIELDS,
+      source: "hub",
+      unwritableFields: PARTIAL_UNWRITABLE_FIELDS,
     };
     const patch = {
       socials: { website: "https://agile6.com" },
       mission: "A new mission statement.",
     };
 
-    const response = await updateOrg(
-      FUNDERHUB_ORG_ID,
-      patchRequest(FUNDERHUB_ORG_ID, patch),
-      config,
-    );
+    const response = await updateOrg(PARTIAL_ORG_ID, patchRequest(PARTIAL_ORG_ID, patch), config);
     const body = await response.json();
 
     expect(body.message).toContain("socials");
     expect(body.data.snapshot.mission).toBe(patch.mission);
     expect(body.data.snapshot.socials).toBeUndefined();
 
-    const stored = await store.read(FUNDERHUB_ORG_ID);
+    const stored = await store.read(PARTIAL_ORG_ID);
 
     expect(stored?.mission).toBe(patch.mission);
     expect(stored?.socials).toBeUndefined();
   });
 
   it("says a change was applied when part of the patch survived the drop", async () => {
-    const store = new MemoryOrgStore([FUNDERHUB_SEED]);
+    const store = new MemoryOrgStore([PARTIAL_SEED]);
     const config: OrgRoutesConfig = {
       store,
-      source: "funderhub",
-      unwritableFields: FUNDERHUB_UNWRITABLE_FIELDS,
+      source: "hub",
+      unwritableFields: PARTIAL_UNWRITABLE_FIELDS,
     };
     const patch = { socials: { website: "https://agile6.com" }, mission: "A new mission." };
 
-    const response = await updateOrg(
-      FUNDERHUB_ORG_ID,
-      patchRequest(FUNDERHUB_ORG_ID, patch),
-      config,
-    );
+    const response = await updateOrg(PARTIAL_ORG_ID, patchRequest(PARTIAL_ORG_ID, patch), config);
     const body = await response.json();
 
     expect(body.message).toBe("Change applied. This system does not store socials.");
   });
 
   it("says no change was applied when every field in the patch was dropped", async () => {
-    const store = new MemoryOrgStore([FUNDERHUB_SEED]);
+    const store = new MemoryOrgStore([PARTIAL_SEED]);
     const config: OrgRoutesConfig = {
       store,
-      source: "funderhub",
-      unwritableFields: FUNDERHUB_UNWRITABLE_FIELDS,
+      source: "hub",
+      unwritableFields: PARTIAL_UNWRITABLE_FIELDS,
     };
 
     const response = await updateOrg(
-      FUNDERHUB_ORG_ID,
-      patchRequest(FUNDERHUB_ORG_ID, { socials: { website: "https://agile6.com" } }),
+      PARTIAL_ORG_ID,
+      patchRequest(PARTIAL_ORG_ID, { socials: { website: "https://agile6.com" } }),
       config,
     );
     const body = await response.json();
@@ -431,9 +421,9 @@ describe("updateOrg", () => {
 
   it("returns 404 for an org this system does not hold", async () => {
     const store = new MemoryOrgStore([PORTAL_SEED]);
-    const request = patchRequest(FUNDERHUB_ORG_ID, { mission: "Nobody to patch" });
+    const request = patchRequest(PARTIAL_ORG_ID, { mission: "Nobody to patch" });
 
-    const response = await updateOrg(FUNDERHUB_ORG_ID, request, { store, source: "portal" });
+    const response = await updateOrg(PARTIAL_ORG_ID, request, { store, source: "portal" });
 
     expect(response.status).toBe(404);
   });
@@ -528,18 +518,18 @@ describe("applyOrgPatch", () => {
   });
 
   it("drops an unwritable field, names it in the message, and reports it as skipped", async () => {
-    const store = new MemoryOrgStore([FUNDERHUB_SEED]);
+    const store = new MemoryOrgStore([PARTIAL_SEED]);
     const config: OrgRoutesConfig = {
       store,
-      source: "funderhub",
-      unwritableFields: FUNDERHUB_UNWRITABLE_FIELDS,
+      source: "hub",
+      unwritableFields: PARTIAL_UNWRITABLE_FIELDS,
     };
     const patch = {
       socials: { website: "https://agile6.com" },
       mission: "A new mission statement.",
     };
 
-    const outcome = await applyOrgPatch(FUNDERHUB_ORG_ID, patch, config);
+    const outcome = await applyOrgPatch(PARTIAL_ORG_ID, patch, config);
 
     if (!outcome.ok) throw new Error("expected the patch to be applied");
 
@@ -547,7 +537,7 @@ describe("applyOrgPatch", () => {
     expect(outcome.message).toContain("socials");
     expect(outcome.revision.patch.socials).toBeUndefined();
 
-    const stored = await store.read(FUNDERHUB_ORG_ID);
+    const stored = await store.read(PARTIAL_ORG_ID);
 
     expect(stored?.mission).toBe(patch.mission);
     expect(stored?.socials).toBeUndefined();
@@ -592,7 +582,7 @@ describe("applyOrgPatch", () => {
     const store = new MemoryOrgStore([PORTAL_SEED]);
     const config: OrgRoutesConfig = { store, source: "portal" };
 
-    const outcome = await applyOrgPatch(FUNDERHUB_ORG_ID, { mission: "Nobody to patch" }, config);
+    const outcome = await applyOrgPatch(PARTIAL_ORG_ID, { mission: "Nobody to patch" }, config);
 
     if (outcome.ok) throw new Error("expected the patch to be refused");
 

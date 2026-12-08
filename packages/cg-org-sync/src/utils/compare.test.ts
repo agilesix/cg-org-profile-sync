@@ -13,9 +13,9 @@ import { applyMergePatch } from "./merge-patch.js";
 describe("compareProfiles", () => {
   it("returns one FieldComparison per field, in order, carrying its path and label", () => {
     const portal = { name: "Riverside Community Health Center" } as Organization;
-    const funderhub = { name: "Riverside Community Health Center" } as Organization;
+    const hub = { name: "Riverside Community Health Center" } as Organization;
 
-    const result = compareProfiles({ portal, funderhub });
+    const result = compareProfiles({ portal, hub });
 
     expect(result.map((row) => ({ path: row.path, label: row.label }))).toEqual(
       DEMO_FIELDS.map((field) => ({ path: field.path, label: field.label })),
@@ -24,22 +24,20 @@ describe("compareProfiles", () => {
 
   it("keys values by source id, holding only the sources that hold the field", () => {
     const portal = { name: "Riverside Community Health Center" } as Organization;
-    const funderhub = { name: "Riverside CHC" } as Organization;
+    const hub = { name: "Riverside CHC" } as Organization;
 
-    const [nameRow] = compareProfiles({ portal, funderhub }, [
-      { path: "name", label: "Legal name" },
-    ]);
+    const [nameRow] = compareProfiles({ portal, hub }, [{ path: "name", label: "Legal name" }]);
 
     expect(nameRow?.values).toEqual({
       portal: "Riverside Community Health Center",
-      funderhub: "Riverside CHC",
+      hub: "Riverside CHC",
     });
   });
 
   it("does not crash and contributes no value when a source's profile is undefined", () => {
     const portal = { name: "Riverside Community Health Center" } as Organization;
 
-    const [nameRow] = compareProfiles({ portal, funderhub: undefined }, [
+    const [nameRow] = compareProfiles({ portal, hub: undefined }, [
       { path: "name", label: "Legal name" },
     ]);
 
@@ -50,10 +48,10 @@ describe("compareProfiles", () => {
 
   it("treats an absent, null, or empty-string value as not held", () => {
     const portal = { name: "Riverside Community Health Center" } as Organization;
-    const funderhub = { name: null } as unknown as Organization;
+    const hub = { name: null } as unknown as Organization;
     const link = { name: "" } as Organization;
 
-    const [nameRow] = compareProfiles({ portal, funderhub, link }, [
+    const [nameRow] = compareProfiles({ portal, hub, link }, [
       { path: "name", label: "Legal name" },
     ]);
 
@@ -63,11 +61,9 @@ describe("compareProfiles", () => {
 
   it("marks a field agree when every source that holds it has the same value", () => {
     const portal = { name: "Riverside Community Health Center" } as Organization;
-    const funderhub = { name: "Riverside Community Health Center" } as Organization;
+    const hub = { name: "Riverside Community Health Center" } as Organization;
 
-    const [nameRow] = compareProfiles({ portal, funderhub }, [
-      { path: "name", label: "Legal name" },
-    ]);
+    const [nameRow] = compareProfiles({ portal, hub }, [{ path: "name", label: "Legal name" }]);
 
     expect(nameRow?.distinctCount).toBe(1);
     expect(nameRow?.status).toBe("agree");
@@ -75,11 +71,9 @@ describe("compareProfiles", () => {
 
   it("marks a field differs when the sources that hold it disagree", () => {
     const portal = { name: "Riverside Community Health Center" } as Organization;
-    const funderhub = { name: "Riverside CHC" } as Organization;
+    const hub = { name: "Riverside CHC" } as Organization;
 
-    const [nameRow] = compareProfiles({ portal, funderhub }, [
-      { path: "name", label: "Legal name" },
-    ]);
+    const [nameRow] = compareProfiles({ portal, hub }, [{ path: "name", label: "Legal name" }]);
 
     expect(nameRow?.distinctCount).toBe(2);
     expect(nameRow?.status).toBe("differs");
@@ -87,11 +81,9 @@ describe("compareProfiles", () => {
 
   it("marks a field agree when no source holds it", () => {
     const portal = {} as Organization;
-    const funderhub = {} as Organization;
+    const hub = {} as Organization;
 
-    const [nameRow] = compareProfiles({ portal, funderhub }, [
-      { path: "name", label: "Legal name" },
-    ]);
+    const [nameRow] = compareProfiles({ portal, hub }, [{ path: "name", label: "Legal name" }]);
 
     expect(nameRow?.values).toEqual({});
     expect(nameRow?.distinctCount).toBe(0);
@@ -121,18 +113,18 @@ describe("compareProfiles", () => {
     // #1190-T6: a field two systems hold and a third simply has no record of
     // must read as agree, not as a disagreement the absent source never made.
     const portal = { mission: "Connect veterans to the benefits they've earned." } as Organization;
-    const funderhub = {
+    const hub = {
       mission: "Connect veterans to the benefits they've earned.",
     } as Organization;
     const temelio = {} as Organization;
 
-    const [missionRow] = compareProfiles({ portal, funderhub, temelio }, [
+    const [missionRow] = compareProfiles({ portal, hub, temelio }, [
       { path: "mission", label: "Mission" },
     ]);
 
     expect(missionRow?.values).toEqual({
       portal: "Connect veterans to the benefits they've earned.",
-      funderhub: "Connect veterans to the benefits they've earned.",
+      hub: "Connect veterans to the benefits they've earned.",
     });
 
     // Not merely `undefined` under that key: `toEqual` reads an undefined
@@ -154,7 +146,7 @@ describe("compareProfiles", () => {
         },
       },
     } as Organization;
-    const funderhub = {
+    const hub = {
       addresses: {
         primary: {
           postalCode: "92501",
@@ -165,7 +157,7 @@ describe("compareProfiles", () => {
       },
     } as Organization;
 
-    const [addressRow] = compareProfiles({ portal, funderhub }, [
+    const [addressRow] = compareProfiles({ portal, hub }, [
       { path: "addresses.primary", label: "Primary address" },
     ]);
 
@@ -179,13 +171,13 @@ describe("compareProfiles", () => {
         primary: { city: "Riverside", extra: { a: "1", b: "2" } },
       },
     } as unknown as Organization;
-    const funderhub = {
+    const hub = {
       addresses: {
         primary: { extra: { b: "2", a: "1" }, city: "Riverside" },
       },
     } as unknown as Organization;
 
-    const [addressRow] = compareProfiles({ portal, funderhub }, [
+    const [addressRow] = compareProfiles({ portal, hub }, [
       { path: "addresses.primary", label: "Primary address" },
     ]);
 

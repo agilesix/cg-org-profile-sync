@@ -8,30 +8,27 @@
  * and a `postMessage` bridge whose two origin checks are the whole of its
  * security.
  *
- * The long spec at the end is the demo in one test: edit on GrantPortal, open
- * Link over that page, push the change to FunderHub, close, and find it on
- * FunderHub's own screen.
+ * The long spec near the end is the demo in one test: edit on GrantPortal,
+ * open Link over that page, push the change to Temelio, close, and find it in
+ * Temelio's own record.
  */
 
 import type { APIRequestContext, FrameLocator, Page } from "@playwright/test";
 import {
-  FUNDERHUB_ORG_ID,
-  FUNDERHUB_SEED,
+  FLUXX_ORG_ID,
   PORTAL_ORG_ID,
   PORTAL_SEED,
   TEMELIO_ORG_ID,
+  TEMELIO_SEED,
 } from "@cg-link/seed";
-import { ADMIN_EMAIL, FUNDERHUB_ORIGIN, LINK_ORIGIN, PORTAL_ORIGIN } from "../env.js";
-import { connectInFrame, expect, openWidget, test } from "../fixtures.js";
+import { ADMIN_EMAIL, LINK_ORIGIN, PORTAL_ORIGIN } from "../env.js";
+import { connectInFrame, expect, openWidget, rowFor, test, valueHeldBy } from "../fixtures.js";
 
 /** The suite number typed on a portal's own page, before Link is opened. */
 const NEW_SUITE = "Suite 450";
 
-/** Each system's profile page for the demo org. */
-const PROFILE = {
-  portal: `${PORTAL_ORIGIN}/orgs/${PORTAL_ORG_ID}`,
-  funderhub: `${FUNDERHUB_ORIGIN}/orgs/${FUNDERHUB_ORG_ID}`,
-};
+/** GrantPortal's profile page for the demo org: the host page the demo runs on. */
+const PROFILE = `${PORTAL_ORIGIN}/orgs/${PORTAL_ORG_ID}`;
 
 /** The widget, addressed inside the overlay the loader mounted. */
 function widgetIn(page: Page): FrameLocator {
@@ -89,12 +86,13 @@ test("Link is framed by a host on the allow-list and refused by one outside it",
   request,
 }) => {
   // The policy itself, exactly. A spec that only drove the allowed case would
-  // pass just as well against a Link that let anyone frame it, and the two
-  // origins named here are the only two that may.
+  // pass just as well against a Link that let anyone frame it, and GrantPortal
+  // — the one system with a page that opens the widget — is the only origin
+  // that may.
   const response = await request.get(`${LINK_ORIGIN}/`);
 
   expect(response.headers()["content-security-policy"]).toBe(
-    `frame-ancestors 'self' ${PORTAL_ORIGIN} ${FUNDERHUB_ORIGIN}`,
+    `frame-ancestors 'self' ${PORTAL_ORIGIN}`,
   );
 
   /**
@@ -139,17 +137,17 @@ test("standalone, the widget has no host to talk to and says so", async ({ page 
 });
 
 test("a sync inside the frame updates the host page without reloading it", async ({ page }) => {
-  // Opened from FunderHub, so the value being pushed lands on the host's own
-  // screen. That is the beat this spec is about: the page behind the overlay
-  // catches up on its own.
-  await page.goto(PROFILE.funderhub);
+  // A pull, so the value lands on the host's own screen. That is the beat this
+  // spec is about: the page behind the overlay catches up on its own. The
+  // website rather than the address, so this and the pull spec below each
+  // move a field the other does not.
+  await page.goto(PROFILE);
 
   const widget = await openLinkOver(page);
 
-  await expect(widget.getByTestId("host-system")).toContainText("FunderHub");
+  await expect(widget.getByTestId("host-system")).toContainText("GrantPortal");
 
-  await connectInFrame(page, widget, "portal", ADMIN_EMAIL, PORTAL_ORG_ID);
-  await connectInFrame(page, widget, "funderhub", ADMIN_EMAIL, FUNDERHUB_ORG_ID);
+  await connectInFrame(page, widget, "temelio", ADMIN_EMAIL, TEMELIO_ORG_ID);
 
   // A mark on the host window that only a document load would clear. Without
   // it "the values changed" would pass for a full reload too, which is the
@@ -158,15 +156,15 @@ test("a sync inside the frame updates the host page without reloading it", async
     (window as unknown as { embedProbe?: string }).embedProbe = "kept";
   });
 
-  await widget.getByTestId("pick-addresses.primary-portal").click();
+  await widget.getByTestId("pick-socials.website-temelio").click();
   await widget.getByTestId("sync").click();
-  await expect(widget.getByTestId("sync-result-funderhub")).toHaveAttribute("data-ok", "true");
-
-  const street2 = PORTAL_SEED.addresses?.primary?.street2;
+  await expect(widget.getByTestId("sync-result-portal")).toHaveAttribute("data-ok", "true");
 
   // The host re-read on the `synced` message, so its own form now holds what
   // the widget just wrote — with the frame still open over it.
-  await expect(page.getByTestId("input-street2")).toHaveValue(String(street2));
+  await expect(page.getByTestId("input-website")).toHaveValue(
+    String(TEMELIO_SEED.socials?.website),
+  );
   await expect(page.locator('[data-testid="cg-link-frame"]')).toHaveCount(1);
   expect(await page.evaluate(() => (window as unknown as { embedProbe?: string }).embedProbe)).toBe(
     "kept",
@@ -179,7 +177,7 @@ test("the host system is already connected when the widget opens over its page",
   // The widget is embedded on the system it is asking about, so signing in to
   // the page you are already on proves nothing. The host hands the frame a
   // token it minted itself, and the column is there before anyone clicks.
-  await page.goto(PROFILE.portal);
+  await page.goto(PROFILE);
   await expect(page.getByTestId("profile")).toHaveAttribute("data-ready", "true");
 
   const widget = await openLinkOver(page);
@@ -201,8 +199,8 @@ test("the host system is already connected when the widget opens over its page",
   // The other systems are untouched by this. That a person can be known to one
   // system and a stranger to the next is the beat the demo turns on, and
   // vouching for the host must not quietly vouch for anybody else.
-  await expect(widget.getByTestId("connected-funderhub")).toHaveCount(0);
-  await expect(widget.getByTestId("cell-addresses.primary-funderhub")).toHaveCount(0);
+  await expect(widget.getByTestId("connected-temelio")).toHaveCount(0);
+  await expect(widget.getByTestId("cell-addresses.primary-temelio")).toHaveCount(0);
 });
 
 test("standalone, nothing is connected — the token is the host's to give", async ({ page }) => {
@@ -221,17 +219,15 @@ test("embedded, the grid is the only thing that scrolls", async ({ page }) => {
   // both: scrolling the frame to reach the grid and then scrolling the grid to
   // reach a row is two gestures for one lookup, and it is what this layout
   // exists to remove.
-  await page.goto(PROFILE.portal);
+  await page.goto(PROFILE);
   await expect(page.getByTestId("profile")).toHaveAttribute("data-ready", "true");
 
   const widget = await openLinkOver(page);
 
-  // All three, because that is the state the demo runs in and it is the worst
-  // case for height: every system linked is another chip above the grid. With
-  // two it fits easily; three is where the column and the grid were both
-  // scrolling before the chrome was trimmed.
-  await connectInFrame(page, widget, "funderhub", ADMIN_EMAIL, FUNDERHUB_ORG_ID);
+  // Every system, because that is the state the demo runs in and it is the
+  // worst case for height: every system linked is another chip above the grid.
   await connectInFrame(page, widget, "temelio", ADMIN_EMAIL, TEMELIO_ORG_ID);
+  await connectInFrame(page, widget, "fluxx", ADMIN_EMAIL, FLUXX_ORG_ID);
   await expect(widget.getByTestId("grid")).toBeVisible();
 
   const layout = await widget.locator("body").evaluate(() => {
@@ -264,8 +260,9 @@ test("embedded, the grid is the only thing that scrolls", async ({ page }) => {
   expect(layout.panelVisible, "the panel is below the fold of the overlay").toBe(true);
 });
 
-test("an edit on GrantPortal, pushed from the frame, lands on FunderHub's own page", async ({
+test("an edit on GrantPortal, pushed from the frame, lands in Temelio's own record", async ({
   page,
+  api,
 }) => {
   // 1. The presenter changes the suite number where they keep their profile.
   //
@@ -274,7 +271,7 @@ test("an edit on GrantPortal, pushed from the frame, lands on FunderHub's own pa
   // clicked in that window starts a navigation the router then takes over
   // mid-flight and the save goes missing. `openLinkOver` below waits for the
   // same attribute for the same reason; this save happens before it is called.
-  await page.goto(PROFILE.portal);
+  await page.goto(PROFILE);
   await expect(page.getByTestId("profile")).toHaveAttribute("data-ready", "true");
 
   await page.getByTestId("input-street2").fill(NEW_SUITE);
@@ -288,7 +285,7 @@ test("an edit on GrantPortal, pushed from the frame, lands on FunderHub's own pa
   await expect(widget.getByTestId("host-system")).toContainText("GrantPortal");
 
   await connectInFrame(page, widget, "portal", ADMIN_EMAIL, PORTAL_ORG_ID);
-  await connectInFrame(page, widget, "funderhub", ADMIN_EMAIL, FUNDERHUB_ORG_ID);
+  await connectInFrame(page, widget, "temelio", ADMIN_EMAIL, TEMELIO_ORG_ID);
 
   // The org the loader passed in the frame URL, which is this page's own EIN
   // rather than anything the person typed — the widget is deep-linked at it,
@@ -304,53 +301,56 @@ test("an edit on GrantPortal, pushed from the frame, lands on FunderHub's own pa
   );
   await expect(widget.getByTestId("cell-addresses.primary-portal")).toContainText(NEW_SUITE);
 
-  // 4. Push GrantPortal's address to FunderHub. The host's own value going
+  // 4. Push GrantPortal's address to Temelio. The host's own value going
   //    outward is a push, and the panel says so before anything is sent.
   await widget.getByTestId("pick-addresses.primary-portal").click();
   await expect(widget.getByTestId("direction")).toHaveAttribute("data-direction", "push");
   await expect(widget.getByTestId("direction")).toContainText(
-    "Push Primary address from GrantPortal to FunderHub",
+    "Push Primary address from GrantPortal to Temelio",
   );
 
   await widget.getByTestId("sync").click();
-  await expect(widget.getByTestId("sync-result-funderhub")).toHaveAttribute("data-ok", "true");
+  await expect(widget.getByTestId("sync-result-temelio")).toHaveAttribute("data-ok", "true");
   await expect(widget.getByTestId("row-addresses.primary")).toHaveAttribute("data-status", "agree");
 
   // 5. Close from inside the frame: the widget asks, the host page removes it.
   await widget.getByTestId("close").click();
   await expect(page.locator('[data-testid="cg-link-frame"]')).toHaveCount(0);
 
-  // 6. And the value is on FunderHub's own screen, typed by nobody there.
-  await page.goto(PROFILE.funderhub);
-  await expect(page.getByTestId("input-street2")).toHaveValue(NEW_SUITE);
+  // 6. And the value is in Temelio's own record, typed by nobody there. The
+  //    adapter has no profile page to look at, so this asks it directly —
+  //    through Link's comparison, a read independent of the widget that wrote.
+  const row = rowFor(await api.compare(), "addresses.primary");
+
+  expect(valueHeldBy(row, "temelio")).toMatchObject({ street2: NEW_SUITE });
 });
 
-test("pulling FunderHub's value into GrantPortal lands on GrantPortal's own page", async ({
+test("pulling Temelio's value into GrantPortal lands on GrantPortal's own page", async ({
   page,
 }) => {
   // The mirror of the spec above, and the second beat of the demo: standing on
-  // GrantPortal, the presenter takes the value FunderHub holds. Same request
+  // GrantPortal, the presenter takes the value Temelio holds. Same request
   // over the protocol — a PATCH to one system — and the opposite direction on
   // screen, which is the whole point of naming it.
-  await page.goto(PROFILE.portal);
+  await page.goto(PROFILE);
 
   const widget = await openLinkOver(page);
 
   await connectInFrame(page, widget, "portal", ADMIN_EMAIL, PORTAL_ORG_ID);
-  await connectInFrame(page, widget, "funderhub", ADMIN_EMAIL, FUNDERHUB_ORG_ID);
+  await connectInFrame(page, widget, "temelio", ADMIN_EMAIL, TEMELIO_ORG_ID);
 
-  await widget.getByTestId("pick-addresses.primary-funderhub").click();
+  await widget.getByTestId("pick-addresses.primary-temelio").click();
 
   await expect(widget.getByTestId("direction")).toHaveAttribute("data-direction", "pull");
   await expect(widget.getByTestId("direction")).toContainText(
-    "Pull Primary address from FunderHub into GrantPortal",
+    "Pull Primary address from Temelio into GrantPortal",
   );
 
   // A pull goes into the page you are on and nowhere else, so the host is the
   // only target offered — and it is offered, rather than the pick leaving a
   // disabled button with nothing to explain it.
   await expect(widget.getByTestId("target-portal")).toBeChecked();
-  await expect(widget.getByTestId("target-funderhub")).toHaveCount(0);
+  await expect(widget.getByTestId("target-temelio")).toHaveCount(0);
 
   await widget.getByTestId("sync").click();
 
@@ -361,8 +361,8 @@ test("pulling FunderHub's value into GrantPortal lands on GrantPortal's own page
   await expect(widget.getByTestId("row-addresses.primary")).toHaveAttribute("data-status", "agree");
 
   // And the host page behind the overlay has caught up on its own: the suite
-  // number GrantPortal now holds is the one FunderHub had.
-  const funderhubStreet2 = FUNDERHUB_SEED.addresses?.primary?.street2;
+  // number GrantPortal now holds is the one Temelio had.
+  const temelioStreet2 = TEMELIO_SEED.addresses?.primary?.street2;
 
-  await expect(page.getByTestId("input-street2")).toHaveValue(String(funderhubStreet2));
+  await expect(page.getByTestId("input-street2")).toHaveValue(String(temelioStreet2));
 });

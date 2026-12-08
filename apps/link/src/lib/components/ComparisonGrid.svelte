@@ -4,8 +4,8 @@
   The grid is the whole demo in one screen: where the systems agree, where they
   drift, and who has never heard of a field. Every value a source actually
   holds is a button, because picking one is how a correction starts — including
-  on a row that already agrees, which is how the "FunderHub does not store
-  socials" case gets demonstrated. One pick
+  on a row that already agrees, which is how the "Temelio does not store
+  Name" case gets demonstrated. One pick
   per row, several rows at a time: picking again in a row replaces that row's
   choice rather than adding to it.
 

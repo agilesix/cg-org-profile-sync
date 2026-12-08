@@ -7,7 +7,7 @@ import type { RequestHandler } from "./$types.js";
 /**
  * `POST /__test/reset` — put the fake Temelio back to its seed.
  *
- * Behind `ENABLE_TEST_ROUTES`, like the two portals'. The difference is what
+ * Behind `ENABLE_TEST_ROUTES`, like GrantPortal's. The difference is what
  * happens in sandbox mode: there is no reset to give, because the records live
  * in a system shared with other people, so this refuses rather than answering
  * 204 to something it did not do. A spec that believed it had isolation it did

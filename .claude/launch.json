@@ -9,13 +9,6 @@
       "autoPort": false
     },
     {
-      "name": "funderhub-dev",
-      "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["--filter", "@cg-link/funderhub", "run", "dev"],
-      "port": 5174,
-      "autoPort": false
-    },
-    {
       "name": "temelio-adapter-dev",
       "runtimeExecutable": "pnpm",
       "runtimeArgs": ["--filter", "@cg-link/temelio-adapter", "run", "dev"],
@@ -51,16 +44,6 @@
         "pnpm --filter @cg-link/portal run build && pnpm --filter @cg-link/portal run preview"
       ],
       "port": 5273,
-      "autoPort": false
-    },
-    {
-      "name": "funderhub-worker-preview",
-      "runtimeExecutable": "sh",
-      "runtimeArgs": [
-        "-c",
-        "pnpm --filter @cg-link/funderhub run build && pnpm --filter @cg-link/funderhub run preview"
-      ],
-      "port": 5274,
       "autoPort": false
     },
     {

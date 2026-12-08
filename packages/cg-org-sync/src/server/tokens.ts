@@ -7,7 +7,7 @@ import { SignJWT, calculateJwkThumbprint, importJWK, jwtVerify, type JWK } from 
  * is useless, and a static shared secret can only promise that by convention.
  * An ES256 JWT makes it structural: the token names its audience, the receiver
  * verifies it against its own public key, and a token minted by GrantPortal
- * fails at FunderHub because FunderHub never had the key that signed it.
+ * fails at a second system because that system never had the key that signed it.
  *
  * ES256 rather than RS256 because the keys and the tokens are both smaller and
  * WebCrypto on the Workers runtime supports it natively; and asymmetric rather

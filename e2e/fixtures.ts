@@ -1,7 +1,7 @@
 /**
  * The suite's one fixture: freshly seeded systems and a typed Link client.
  *
- * Both systems are in-memory and shared by every spec, so isolation has to come
+ * Every system is in-memory and shared by every spec, so isolation has to come
  * from putting them back rather than from running apart. `api` is an automatic
  * fixture for exactly that reason — a spec that forgets to ask for it would
  * otherwise run against whatever the spec before it wrote.
@@ -178,7 +178,6 @@ export const test = base.extend<{ api: LinkApi }>({
       await use(
         new LinkApi(request, {
           portal: await tokenFor(request, "portal", ADMIN_EMAIL),
-          funderhub: await tokenFor(request, "funderhub", ADMIN_EMAIL),
           temelio: await tokenFor(request, "temelio", ADMIN_EMAIL),
         }),
       );

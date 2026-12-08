@@ -63,7 +63,7 @@ export class NotConnectedError extends OrgClientError {
 /**
  * The header Link's own API carries one access token per source on.
  *
- * Shape: `portal=<jwt>, funderhub=<jwt>`. One header rather than one per
+ * Shape: `portal=<jwt>, temelio=<jwt>`. One header rather than one per
  * source so a request carries the whole set or none of it, and so adding a
  * system stays a registry entry rather than a new header name.
  */

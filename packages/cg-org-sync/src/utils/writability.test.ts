@@ -18,7 +18,7 @@ describe("topLevelKey", () => {
 });
 
 describe("blockedChanges", () => {
-  const funderhub: Pick<SourceConfig, "unwritableFields"> = {
+  const hub: Pick<SourceConfig, "unwritableFields"> = {
     unwritableFields: ["socials", "yearFounded", "orgType"],
   };
 
@@ -28,7 +28,7 @@ describe("blockedChanges", () => {
   }));
 
   it("returns only the changes whose top-level key is unwritable", () => {
-    const result = blockedChanges(changesForAllDemoFields, funderhub);
+    const result = blockedChanges(changesForAllDemoFields, hub);
 
     expect(result.map((change) => change.path)).toEqual(["socials.website"]);
   });
@@ -36,7 +36,7 @@ describe("blockedChanges", () => {
   it("returns the FieldChange objects themselves, path and value intact", () => {
     const websiteChange: FieldChange = { path: "socials.website", value: "riversidechc.org" };
 
-    const result = blockedChanges([websiteChange], funderhub);
+    const result = blockedChanges([websiteChange], hub);
 
     expect(result).toEqual([websiteChange]);
     expect(result[0]).toBe(websiteChange);
@@ -49,6 +49,6 @@ describe("blockedChanges", () => {
   });
 
   it("returns an empty array for an empty list of changes", () => {
-    expect(blockedChanges([], funderhub)).toEqual([]);
+    expect(blockedChanges([], hub)).toEqual([]);
   });
 });
