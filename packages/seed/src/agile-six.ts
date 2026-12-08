@@ -218,3 +218,74 @@ export const FLUXX_SEED: Organization = {
     },
   },
 };
+
+/**
+ * Candid's id for the org, as the adapter's `candidOrgId` derives it from the
+ * EIN: the same kind of template as Fluxx's, with `8001` where Fluxx has
+ * `8000`, so the two systems never answer the same id. Written out rather than
+ * imported, since the seed cannot depend on an app; the adapter's mapping test
+ * pins the two together.
+ */
+export const CANDID_ORG_ID = `00000000-0000-4000-8001-000${AGILE_SIX_EIN}`;
+
+/**
+ * Candid's copy: a curated profile, mixed case, with a phone and a contact
+ * address. Invented, as Fluxx's is, and served by the adapter's fixture in
+ * Candid's own Premier v4 shape.
+ *
+ * - GrantPortal's address, suite included, so the address row can agree
+ * - a different phone number and a general inbox, so there is something to send
+ * - the `https://www.` form of the website, which Candid stores without a scheme
+ * - no `irsStatus`: Candid's profile has no field for it
+ */
+export const CANDID_SEED: Organization = {
+  id: CANDID_ORG_ID,
+  name: LEGAL_NAME,
+  identifiers: {
+    systemId: {
+      registry: { code: "org:candid:system" },
+      id: CANDID_ORG_ID,
+    },
+    "org:us:ein": {
+      registry: {
+        code: "org:us:ein",
+        url: "https://commongrants.org/registries/org-us-ein",
+      },
+      id: AGILE_SIX_EIN,
+    },
+  },
+  addresses: {
+    primary: {
+      street1: "600 B Street",
+      street2: "Suite 300",
+      city: "San Diego",
+      stateOrProvince: "CA",
+      country: "US",
+      postalCode: "92101",
+    },
+  },
+  phones: {
+    primary: { countryCode: "+1", number: "619-555-0100", isMobile: false },
+  },
+  emails: { primary: "info@agile6.com" },
+  mission: MISSION,
+  yearFounded: "2015",
+  socials: { website: "https://www.agile6.com" },
+  customFields: {
+    [SHARED_CUSTOM_FIELDS.taxStatus]: {
+      name: SHARED_CUSTOM_FIELDS.taxStatus,
+      fieldType: "string",
+      value: "501(c)(3)",
+    },
+    [SHARED_CUSTOM_FIELDS.classification]: {
+      name: SHARED_CUSTOM_FIELDS.classification,
+      fieldType: "string",
+      value: "W20",
+    },
+    [SHARED_CUSTOM_FIELDS.rulingYear]: {
+      name: SHARED_CUSTOM_FIELDS.rulingYear,
+      fieldType: "string",
+      value: "2016",
+    },
+  },
+};
