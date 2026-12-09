@@ -17,4 +17,7 @@ test-results/
 *.local.md
 
 # Local implementation plan, read by the plan/implement-ticket skills
-PLAN.md
+PLAN*.md
+
+# Claude Code skills, agents and launch config stay local
+.claude/

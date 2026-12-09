@@ -220,16 +220,27 @@ its own sign-in. A system you have not linked simply says so in its column; the 
 
 ## Status and what's next
 
-The exchange works end to end and is pinned by tests, and so is per-organization
-access: each system runs its own sign-in flow and issues tokens scoped to what you may touch there.
-Temelio is a vendor that never implemented the protocol, reached through an adapter, and
-a push through the widget lands as a write against that vendor's own API — verified by hand
-against their live sandbox as well as by the offline suite. The widget also runs embedded in a
-host system's own page, and every change names the direction it travels.
+The exchange works end to end and is covered by tests. Still to do: real Google sign-in and
+durable storage.
 
-Sign-in currently goes through a stand-in form rather than Google — see above. Not built yet: real
-Google sign-in and durable storage. The build plan lives outside
-this repo. Ask Billy for a copy.
+| Component                     | Status                     | Verified by                                 |
+| ----------------------------- | -------------------------- | ------------------------------------------- |
+| Widget (Link)                 | Built                      | Browser test                                |
+| Embedded widget               | Built                      | Browser test                                |
+| GrantPortal                   | Built                      | Browser test                                |
+| Temelio adapter               | Built                      | Unit test, browser test, by hand on sandbox |
+| Fluxx adapter (read-only)     | Built                      | Unit test, browser test                     |
+| Per-system sign-in and tokens | Built                      | Unit test, browser test (stand-in form)     |
+| Round-trip fidelity           | Built: 100%, 11 of 11      | Unit test, see below                        |
+| Google sign-in                | Written, not verified live | Unit test against a local key set           |
+| Durable storage               | Not built                  | n/a                                         |
+
+The fidelity score measures a profile going Fluxx to Temelio and back, and the reverse, through
+both adapters' real mappings, at the precision both systems hold. Which reading should gate is
+still an open question; [docs/field-mapping.md](docs/field-mapping.md) shows every reading, field
+by field.
+
+The build plan lives outside this repo. Ask Billy for a copy.
 
 ## License
 
