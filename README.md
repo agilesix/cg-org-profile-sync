@@ -15,13 +15,13 @@ can read the profile from all of them at once, show where they disagree, and pus
 back out.
 
 This repo proves that! Independent systems each serve the org routes over their own drifted copy
-of a profile — one native, two behind adapters over vendors that never heard of the protocol — and
+of a profile — one native, three behind adapters over vendors that never heard of the protocol — and
 a widget reads them all, compares them, and writes back. The whole exchange is covered by browser tests.
 
 ## What you can do with it
 
 **Link the systems that hold your profile.** The widget opens on one button. Behind it is a list of
-grant management systems — the three this demo runs, and others named but not wired up — the way
+grant management systems — the four this demo runs, and others named but not wired up — the way
 you would pick a bank in Plaid.
 
 ![The system picker: GrantPortal, Temelio and Fluxx selectable, Fluxx tagged read only, three more marked coming soon. Taken before Candid joined as a second read-only system.](docs/screenshots/1-picker.png)
@@ -86,7 +86,7 @@ widget are the same edit.
 
 ![GrantPortal's organization profile page, with every compared field editable](docs/screenshots/9-profile.png)
 
-**Connect another system without new code.** Every system exposes the same routes, so a fourth one
+**Connect another system without new code.** Every system exposes the same routes, so a fifth one
 is a config entry, not a feature. One configured read-only is labelled as such and is never offered
 as a target.
 

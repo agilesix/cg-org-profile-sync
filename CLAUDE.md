@@ -32,7 +32,7 @@ copy of a profile, with every demo field editable, saving through the same `appl
 `PATCH` route goes through — so the demo can start where the data lives rather than in the widget,
 and an edit typed on GrantPortal is the disagreement the widget then finds. Link uses it, and now in the Plaid shape: the widget opens on a title and one "Link
 Grant Management System" button, which opens a modal listing every system in the catalog — the
-five real ones — Fluxx and Candid read-only, each tagged so on its row — and three named `coming-soon` — and walks pick → sign in → choose an organization →
+four real ones — Fluxx and Candid read-only, each tagged so on its row — and three named `coming-soon` — and walks pick → sign in → choose an organization →
 linked. The organization step lists what that system says the person may touch, and once one is
 chosen every later system is locked to it: `selectableOrgs` marks the rows a second system may
 offer (by EIN, falling back to name when the linked organization publishes none) and the widget
