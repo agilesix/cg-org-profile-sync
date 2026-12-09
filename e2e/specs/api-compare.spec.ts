@@ -32,12 +32,20 @@ async function linkWithFluxx(request: APIRequestContext): Promise<LinkApi> {
 test("every configured source answers with its own id for the org", async ({ api }) => {
   const result = await api.compare();
 
-  expect(result.sources.map((source) => source.id)).toEqual(["portal", "temelio", "fluxx"]);
+  expect(result.sources.map((source) => source.id)).toEqual([
+    "portal",
+    "temelio",
+    "fluxx",
+    "candid",
+  ]);
 
-  // Fluxx is configured, and this client never signed in to it — so it reads
-  // as not connected, without a request, and the rest of the fan-out goes on.
-  const fluxx = result.sources.find((source) => source.id === "fluxx");
-  expect(fluxx?.connection).toBe("not-connected");
+  // Fluxx and Candid are configured, and this client never signed in to
+  // either — so each reads as not connected, without a request, and the rest
+  // of the fan-out goes on.
+  for (const id of ["fluxx", "candid"]) {
+    const source = result.sources.find((candidate) => candidate.id === id);
+    expect(source?.connection, id).toBe("not-connected");
+  }
 
   const connected = result.sources.filter((source) => source.connection !== "not-connected");
   expect(connected.map((source) => source.id)).toEqual(["portal", "temelio"]);

@@ -23,6 +23,13 @@
       "autoPort": false
     },
     {
+      "name": "candid-adapter-dev",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--filter", "@cg-link/candid-adapter", "run", "dev"],
+      "port": 5178,
+      "autoPort": false
+    },
+    {
       "name": "link-dev",
       "runtimeExecutable": "pnpm",
       "runtimeArgs": ["--filter", "@cg-link/link", "run", "dev"],
@@ -64,6 +71,16 @@
         "pnpm --filter @cg-link/fluxx-adapter run build && pnpm --filter @cg-link/fluxx-adapter run preview"
       ],
       "port": 5277,
+      "autoPort": false
+    },
+    {
+      "name": "candid-adapter-worker-preview",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "pnpm --filter @cg-link/candid-adapter run build && pnpm --filter @cg-link/candid-adapter run preview"
+      ],
+      "port": 5278,
       "autoPort": false
     },
     {

@@ -1,5 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
-import { FLUXX_ORIGIN, LINK_ORIGIN, PORTAL_ORIGIN, TEMELIO_ORIGIN } from "./env.js";
+import { CANDID_ORIGIN, FLUXX_ORIGIN, LINK_ORIGIN, PORTAL_ORIGIN, TEMELIO_ORIGIN } from "./env.js";
 
 const isCI = Boolean(process.env.CI);
 
@@ -46,7 +46,7 @@ export default defineConfig({
    * `pnpm dev` in a second checkout of this repo — a parallel git worktree,
    * say — serves *another branch's* code on the same ports, so the suite
    * quietly reports on work that is not in front of you. If a spec passes or
-   * fails in a way the source does not explain, check what is on 5173-5177
+   * fails in a way the source does not explain, check what is on 5173-5178
    * before believing it.
    */
   webServer: [
@@ -90,6 +90,19 @@ export default defineConfig({
       // API under a shared rate limit, and a suite must not depend on a third
       // party being up — or spend that party's budget — to pass.
       env: { FLUXX_MODE: "fixture" },
+    },
+    {
+      command: "pnpm --filter @cg-link/candid-adapter dev",
+      url: CANDID_ORIGIN,
+      reuseExistingServer: !isCI,
+      timeout: 120_000,
+      stdout: "pipe",
+      stderr: "pipe",
+
+      // Pinned to the fake, and blank-keyed so no `.env` can hand it one: live
+      // mode spends calls from a free trial key with a 500-call cap, and a
+      // suite must neither depend on Candid being up nor spend that budget.
+      env: { CANDID_MODE: "fixture", CANDID_SUBSCRIPTION_KEY: "" },
     },
     {
       command: "pnpm --filter @cg-link/link dev",

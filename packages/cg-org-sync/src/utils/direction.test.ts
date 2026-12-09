@@ -9,6 +9,7 @@ function source(overrides: Partial<SourceResolution> & { id: string }): SourceRe
     connection: "connected",
     capabilities: { read: true, write: true },
     unwritableFields: [],
+    attribution: [],
     ...overrides,
   };
 }
@@ -199,5 +200,40 @@ describe("readOnlySourceIds", () => {
     ];
 
     expect([...readOnlySourceIds(sources)]).toEqual(["fluxx"]);
+  });
+});
+
+describe("read-only sources on a host page", () => {
+  const readOnly = { read: true, write: false };
+
+  it("offers the host and Temelio, never Candid, when only Candid values are picked", () => {
+    const sources = [
+      source({ id: "portal" }),
+      source({ id: "fluxx", capabilities: readOnly }),
+      source({ id: "candid", capabilities: readOnly }),
+      source({ id: "temelio" }),
+    ];
+
+    expect(directionOf(["candid"], "portal", readOnlySourceIds(sources))).toBe("push");
+    expect(syncTargets(sources, ["candid"], "portal").map((s) => s.id)).toEqual([
+      "portal",
+      "temelio",
+    ]);
+  });
+
+  it("is a push to the writable systems when Fluxx and Candid disagree with each other", () => {
+    // Both are read-only and neither is ever a target.
+    const sources = [
+      source({ id: "portal" }),
+      source({ id: "fluxx", capabilities: readOnly }),
+      source({ id: "candid", capabilities: readOnly }),
+      source({ id: "temelio" }),
+    ];
+
+    expect(directionOf(["fluxx", "candid"], "portal", readOnlySourceIds(sources))).toBe("push");
+    expect(syncTargets(sources, ["fluxx", "candid"], "portal").map((s) => s.id)).toEqual([
+      "portal",
+      "temelio",
+    ]);
   });
 });

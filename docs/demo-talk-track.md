@@ -60,7 +60,7 @@ update a profile. This widget is built on it."
 ### 0:25 — Open Link
 
 **Do.** **Open Link**. Overlay headed **Opened from GrantPortal**. **Link Grant Management
-System**. Picker: GrantPortal, Temelio, Fluxx (**Read only**), three marked **Coming soon**.
+System**. Picker: GrantPortal, Temelio, Fluxx and Candid (both **Read only**), three marked **Coming soon**.
 
 **Say.** "It opens over the portal's own page. Nothing loads yet — the widget has no credentials
 until I link a system. The list is configuration, not code."
