@@ -62,8 +62,9 @@ Workspaces you'll be scoping tickets against (`pnpm-workspace.yaml` is authorita
 9. **Write the approved plan to `PLAN.md`** at the repo root. **`PLAN.md` already exists** and holds the
    approved #1153 plan, so this will almost always be a conflict — ask whether to overwrite, append a
    new `## <issue>` section, or write to a separate `PLAN-<feature-slug>.md`. Never silently clobber it.
-   Unlike some repos, `PLAN.md` here is **tracked in git**, so whatever you write is a committable
-   change the user will see in `git status`.
+   Plans are **local, never committed**: `.gitignore` covers `PLAN*.md`, so a separate file must
+   match that pattern. If the plan shows up in `git status`, the ignore rule is broken; fix
+   `.gitignore` rather than committing the plan.
 
 ## Brainstorming partner persona
 
@@ -154,8 +155,8 @@ sprinkled through the body text.
 
 - Do NOT write any code before `ExitPlanMode` is accepted by the user.
 - Do NOT write `PLAN.md` before the user has approved the draft inline in chat.
-- Do NOT overwrite the existing `PLAN.md` without asking — it holds the approved #1153 plan and is
-  tracked in git.
+- Do NOT overwrite the existing `PLAN.md` without asking — it holds the approved #1153 plan, and it
+  is gitignored, so there is no git history to recover it from.
 - Do NOT reach for `gh issue view <n>` without `--repo HHS/simpler-grants-protocol`, or for the GitHub
   MCP tools (currently unauthenticated).
 - Do NOT silently drop unclear pieces of the assignment. List them under "Open questions" so the user

@@ -34,10 +34,10 @@ issues, ask which issue they mean.
   `agilesix/cg-org-profile-sync`.
 - **The GitHub MCP server is currently failing auth** (HTTP 401). Commit **locally with `git`**. The
   `gh` CLI is authenticated if you need issue/PR reads.
-- **`PLAN.md`, `CLAUDE.md`, and `.claude/` are all tracked in git here** — they are NOT gitignored.
-  Marking a ticket done in `PLAN.md` is a real, committable change, and any `.claude/` edits show up in
-  `git status`. Decide deliberately what goes in the commit rather than assuming workflow files are
-  invisible.
+- **Plans are local; `CLAUDE.md` and `.claude/` are tracked.** `.gitignore` covers `PLAN*.md`, so
+  `PLAN.md` and any per-issue `PLAN-<slug>.md` never reach git, and the done marker is a local edit.
+  `CLAUDE.md` and `.claude/` edits do show up in `git status`. Decide deliberately what goes in the
+  commit.
 
 ## Preflight
 
@@ -218,12 +218,12 @@ Commit locally with `git` — the GitHub MCP server is unauthenticated in this e
 `push_files` is not an option. If the user specifically wants a remote-side commit, tell them the MCP
 needs re-authentication first.
 
-13. **Stage deliberately.** `PLAN.md`, `CLAUDE.md`, and `.claude/` are tracked in this repo, so they will
-    appear in `git status`. Stage the ticket's code changes, plus:
+13. **Stage deliberately.** `CLAUDE.md` and `.claude/` are tracked in this repo, so they will appear in
+    `git status`. Stage the ticket's code changes, plus:
     - `CLAUDE.md` — if the ticket changed commands, layout, or the "The project is early" status, update
       and include it. Stale project docs are a real defect here.
-    - `PLAN.md` — the done-marker edit (step 17) goes in a follow-up commit or is amended in; keep it out
-      of the code commit unless the user wants one commit for both.
+    - Never a plan file. `PLAN*.md` is gitignored; if one shows up as untracked, the ignore rule is
+      broken, so fix `.gitignore` rather than committing it.
     - Do NOT stage unrelated working-tree changes, `.env` files, or anything under `.svelte-kit/`,
       `.wrangler/`, or `worker-configuration.d.ts`. Sanity-check with `git status --short`.
 14. **Assemble the commit message.** The repo's existing history uses Conventional Commits with a scope
@@ -258,9 +258,8 @@ repo-wide changes. The `Refs` line must be the cross-repo form — the issue liv
     ```
     ### #1153-T3: [✓] Add the org client to `@cg-link/org-sync`
     ```
-    Do NOT delete the ticket body. Keep it as a historical record of what shipped. `PLAN.md` is tracked
-    here, so ask whether to commit the marker on its own (`docs: mark #1153-T3 done`) or amend it into
-    the ticket commit.
+    Do NOT delete the ticket body. Keep it as a historical record of what shipped. The plan is
+    gitignored, so the marker is a local edit with nothing to commit.
 
 ## Final report
 
@@ -269,7 +268,7 @@ After the commit lands:
 ```
 Committed: <short SHA>  <subject line>
 Branch: <branch>
-PLAN.md: #1153-T3 marked complete <committed as <sha> | staged, awaiting your call>
+PLAN.md: #1153-T3 marked complete (local, gitignored)
 Pushed: <yes, <branch> | no — local only>
 Next: <next unblocked ticket ID from the dependency graph, or "PLAN.md is fully complete">
 ```
@@ -285,7 +284,8 @@ Next: <next unblocked ticket ID from the dependency graph, or "PLAN.md is fully 
 - Do NOT write tests under `apps/*` — there is no harness there and they will not run. Move the logic to
   `@cg-link/org-sync`, or note it for the planned `e2e/` Playwright workspace (#1153-T6).
 - Do NOT reach for the GitHub MCP tools; they are unauthenticated. Use `git` and `gh`.
-- Do NOT assume `PLAN.md` / `CLAUDE.md` / `.claude/` are gitignored — they are tracked here.
+- Do NOT commit a plan file (`PLAN*.md` is gitignored), and do NOT assume `CLAUDE.md` / `.claude/`
+  are gitignored — they are tracked here.
 - Do NOT commit without explicit user approval. A yes on the approval prompt is the gate; anything else
   means keep iterating.
 - Do NOT commit files unrelated to the ticket. If the working tree has other changes, deal with them in
