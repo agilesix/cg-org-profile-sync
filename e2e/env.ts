@@ -19,6 +19,9 @@ export const TEMELIO_ORIGIN = "http://localhost:5175";
 /** Fluxx: a read-only adapter over Fluxx Open Exchange, running on its in-memory stand-in. */
 export const FLUXX_ORIGIN = "http://localhost:5177";
 
+/** Candid: a read-only adapter over Candid's Premier API, running on its in-memory stand-in. */
+export const CANDID_ORIGIN = "http://localhost:5178";
+
 /** Link: the widget, and the only thing the specs make assertions against. */
 export const LINK_ORIGIN = "http://localhost:5176";
 
@@ -39,6 +42,9 @@ export const SYSTEM_ORIGINS: Readonly<Record<string, string>> = {
   // route anyway, so the fixture treats it like every other system and a
   // missing `.env` is still caught here rather than in a spec.
   fluxx: FLUXX_ORIGIN,
+
+  // Read-only like Fluxx, and here for the same reason.
+  candid: CANDID_ORIGIN,
 };
 
 /**

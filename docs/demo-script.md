@@ -2,7 +2,7 @@
 
 Personal notes for running the demo by hand. The README is the overview; this is the click path,
 the `curl` block, and what to say while it runs. The five-minute cut with a timed talk track is
-`demo-talk-track.md`. Everything assumes `pnpm dev` is up with the four
+`demo-talk-track.md`. Everything assumes `pnpm dev` is up with the five
 `.env` files in place (see the README) — Link's included, since an unset `EMBED_ALLOWED_ORIGINS`
 means no page may frame the widget and **Open Link** opens nothing.
 
@@ -36,9 +36,9 @@ the last step.
    skip it. Opened directly at `http://localhost:5176` instead, the widget starts with nothing
    linked, because then there is no host to vouch for anybody.
 
-4. **Open the picker.** Click the button. The modal lists six grant management systems, each with
-   its name and site: GrantPortal, Temelio and Fluxx (tagged **Read only** — values come out of the
-   public register, nothing goes back), then SimplerGrants, Submittable and Foundant GLM marked
+4. **Open the picker.** Click the button. The modal lists seven grant management systems, each with
+   its name and site: GrantPortal, Temelio, Fluxx and Candid (both tagged **Read only** — values
+   come out of the public register or Candid's curated profile, nothing goes back), then SimplerGrants, Submittable and Foundant GLM marked
    **Coming soon**. Worth saying out loud that the list is configuration — the three stubs are
    entries in a registry, not code — and that clicking one does nothing on purpose. There is a
    search box if you want to show it.

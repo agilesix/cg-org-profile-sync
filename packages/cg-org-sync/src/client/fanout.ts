@@ -126,6 +126,7 @@ export async function compareAcrossSources(
       connection,
       capabilities: capabilitiesOf(source),
       unwritableFields: source.unwritableFields ?? [],
+      attribution: source.attribution ?? [],
     };
   });
 

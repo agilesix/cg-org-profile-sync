@@ -97,6 +97,13 @@ export interface SourceConfig {
    */
   unwritableFields?: readonly string[];
 
+  /**
+   * Lines a system's data licence requires beside its values, such as Candid's
+   * "Powered by Candid". Shown under the system's column wherever its values
+   * are on screen. Omit when the system asks for none.
+   */
+  attribution?: readonly string[];
+
   /** Set false to keep a source in the registry but out of the current demo. */
   enabled?: boolean;
 }
@@ -198,6 +205,12 @@ export interface SourceResolution {
    * be written to at all, this says which fields it would decline if it were.
    */
   unwritableFields: readonly string[];
+
+  /**
+   * This source's own `SourceConfig.attribution`, copied so the grid can show
+   * it under the column. `[]` when the source asks for none.
+   */
+  attribution: readonly string[];
 }
 
 /**

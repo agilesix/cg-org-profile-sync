@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { OrganizationBaseSchema } from "@cg-link/org-sync/schemas";
-import { AGILE_SIX_EIN, FLUXX_SEED, PORTAL_SEED, TEMELIO_SEED } from "./agile-six.js";
+import { AGILE_SIX_EIN, CANDID_SEED, FLUXX_SEED, PORTAL_SEED, TEMELIO_SEED } from "./agile-six.js";
 
 const seeds = [
   ["GrantPortal", PORTAL_SEED],
   ["Temelio", TEMELIO_SEED],
   ["Fluxx", FLUXX_SEED],
+  ["Candid", CANDID_SEED],
 ] as const;
 
 describe("seed profiles", () => {
@@ -27,6 +28,7 @@ describe("seed profiles", () => {
   it("agrees on the fields that identify the organization", () => {
     expect(TEMELIO_SEED.name).toBe(PORTAL_SEED.name);
     expect(FLUXX_SEED.name).toBe(PORTAL_SEED.name);
+    expect(CANDID_SEED.name).toBe(PORTAL_SEED.name);
   });
 
   it("disagrees on the fields the comparison is meant to surface", () => {
@@ -42,11 +44,18 @@ describe("seed profiles", () => {
     expect(TEMELIO_SEED.socials?.otherSocials).toBeUndefined();
   });
 
-  it("gives Fluxx a website no other system holds, and no suite", () => {
+  it("gives Fluxx a website GrantPortal and Temelio do not hold, and no suite", () => {
     const others = [PORTAL_SEED, TEMELIO_SEED].map((seed) => seed.socials?.website);
 
     expect(FLUXX_SEED.socials?.website).toBeTruthy();
     expect(others).not.toContain(FLUXX_SEED.socials?.website);
     expect(FLUXX_SEED.addresses?.primary.street2).toBeUndefined();
+  });
+
+  it("gives Candid a phone and an email GrantPortal does not hold", () => {
+    expect(CANDID_SEED.phones?.primary.number).toBeTruthy();
+    expect(CANDID_SEED.phones?.primary.number).not.toBe(PORTAL_SEED.phones?.primary.number);
+    expect(CANDID_SEED.emails?.primary).toBeTruthy();
+    expect(CANDID_SEED.emails?.primary).not.toBe(PORTAL_SEED.emails?.primary);
   });
 });

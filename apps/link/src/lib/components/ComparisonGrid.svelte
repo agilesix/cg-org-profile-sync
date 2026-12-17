@@ -124,6 +124,15 @@
                 <span class="source-note" data-testid="source-note-{source.id}">{note(source)}</span
                 >
               {/if}
+              <!-- A licence's attribution goes wherever the system's values are
+                   on screen, so only under a column that has some. -->
+              {#if source.orgId !== null && source.error === undefined && source.attribution.length > 0}
+                <span class="source-attribution" data-testid="attribution-{source.id}">
+                  {#each source.attribution as line (line)}
+                    <span>{line}</span>
+                  {/each}
+                </span>
+              {/if}
             </th>
           {/each}
           {#if inviting}
@@ -267,6 +276,17 @@
   }
   thead th[data-state="empty"] .source-note {
     color: #6b7a77;
+  }
+  .source-attribution {
+    display: flex;
+    flex-direction: column;
+    margin-top: 0.25rem;
+    font-family: inherit;
+    font-size: 0.65rem;
+    letter-spacing: 0;
+    text-transform: none;
+    color: #6b7a77;
+    max-width: 14rem;
   }
   .invite {
     border-left: 1px dashed #c6d2cf;

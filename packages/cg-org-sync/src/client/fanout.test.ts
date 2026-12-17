@@ -351,6 +351,7 @@ describe("compareAcrossSources", () => {
         connection: "connected",
         capabilities: both,
         unwritableFields: [],
+        attribution: [],
       },
       {
         id: "hub",
@@ -359,6 +360,7 @@ describe("compareAcrossSources", () => {
         connection: "connected",
         capabilities: both,
         unwritableFields: [],
+        attribution: [],
       },
     ]);
 
@@ -396,6 +398,31 @@ describe("compareAcrossSources", () => {
 
     const hub = result.sources.find((source) => source.id === "hub");
     expect(hub?.unwritableFields).toEqual(["socials", "yearFounded"]);
+  });
+
+  it("copies each source's attribution onto its resolution, defaulting to an empty array", async () => {
+    const attribution = ["Powered by Candid", "© 2026 Candid (www.candid.org)"];
+    const hubWithAttribution: SourceConfig = { ...HUB_SOURCE, attribution };
+    const fetch = stubFetchByOrigin({
+      "https://portal.example.com": listEnvelope([PORTAL_SEED]),
+      "https://hub.example.com": listEnvelope([PARTIAL_SEED]),
+    });
+    const tokens = new StaticTokenProvider({
+      portal: "portal-token",
+      hub: "hub-token",
+    });
+
+    const result = await compareAcrossSources("org:us:ein", AGILE_SIX_EIN, {
+      sources: [PORTAL_SOURCE, hubWithAttribution],
+      tokens,
+      fetch,
+    });
+
+    const portal = result.sources.find((source) => source.id === "portal");
+    expect(portal?.attribution).toEqual([]);
+
+    const hub = result.sources.find((source) => source.id === "hub");
+    expect(hub?.attribution).toEqual(attribution);
   });
 
   it("reports a source that returns 401 by id while the other source still contributes", async () => {
@@ -619,6 +646,7 @@ describe("compareAcrossSources", () => {
         connection: "connected",
         capabilities: { read: true, write: true },
         unwritableFields: [],
+        attribution: [],
       },
     ]);
     expect(calls.some((request) => request.url.startsWith("https://temelio.example.com"))).toBe(

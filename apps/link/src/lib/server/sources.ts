@@ -79,6 +79,22 @@ export const SOURCES: readonly SourceConfig[] = [
     capabilities: { read: true, write: false },
   },
 
+  {
+    // Read-only too, and for a different reason: Candid's Premier API takes no
+    // writes, and the adapter holds a subscription key rather than reading a
+    // public register. From here it is one more entry, which is the point.
+    id: "candid",
+    label: "Candid",
+    website: "candid.org",
+    baseUrl: "http://localhost:5178",
+    authorizeUrl: "http://localhost:5178/oauth/authorize",
+    tokenUrl: "http://localhost:5178/token",
+    capabilities: { read: true, write: false },
+
+    // Required by Candid's licence wherever its data is on screen.
+    attribution: ["Powered by Candid", "© 2026 Candid (www.candid.org)"],
+  },
+
   // Named, not wired up. Every one of these is a real product, listed the way
   // Plaid lists a bank it has not integrated: the name and the site, and a row
   // that will not start a flow.
